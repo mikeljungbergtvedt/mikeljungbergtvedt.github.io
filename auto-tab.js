@@ -466,7 +466,7 @@
     h += '<div style="max-width:100%;overflow-x:auto"><table class="au-auk" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%"><tr style="text-align:left;color:#5E6B62;font-size:10px">' +
       '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px">Variant</th><th></th></tr>' +
       like.map(function (r) { return rad(r, true); }).join('') + naere.map(function (r) { return rad(r, false); }).join('');
-    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : (nL + nN) + ' like og nære') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
+    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : (nL + nN) + ' like og nære') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
     h += '</table></div>';
     var skjult = (nL - like.length) + (nN - naere.length);
     if (skjult > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen og medianen.</div>';
