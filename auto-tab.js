@@ -308,6 +308,14 @@
     felt.push(['Gir', gir, gir(me)], ['Drift', drv, drv(me)], ['Karosseri', kar, kar(me)]);
     var utst = function (x) { return x.utstyr || null; };
     var td = 'padding:3px 4px 3px 0;border-top:1px solid #E7EBE4;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    /* c753 (Mike 30.11: «kolonner er for smale»): Modell, batteri, rekkevidde og de andre bilfeltene kuttes ikke lenger med «…»
+       når tabellen har plass (560 px eller bredere). Teksten brytes over flere linjer, så hele modellnavnet («iX xDrive50») og hele
+       verdien («105 kWh») kan leses. På smal skjerm (mobil) er tabellen som før. Regelen ligger i CSS (au-tv-bryt), styrt av tabellens bredde. */
+    if (!document.getElementById('au-tv-bryt-css')) {
+      var cssB = document.createElement('style'); cssB.id = 'au-tv-bryt-css';
+      cssB.textContent = '.au-tv-wrap{container-type:inline-size}@container (min-width:560px){.au-tv2 td.au-tv-bryt{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}.au-tv2 td.au-tv-ord{overflow-wrap:normal}}';
+      document.head.appendChild(cssB);
+    }
     var cel = function (v, ref, egen, lik) { var avvik = !egen && ref != null && (lik ? !lik(v, ref) : String(v) !== String(ref)); return v == null || v === '' ? '<span style="color:#9AA39C">–</span>' : (avvik ? '<b style="color:' + AU_AVVIK_RED + '">' + esc(v) + '</b>' : esc(v)); };
     var st = function (i, ekstra) { return ';position:sticky;left:0;background:inherit;z-index:2' + (ekstra || '') + '" data-s="' + i; };
     /* c719 (Mike 18.11): alder på hver tvilling, målt fra siste hendelse (solgt eller fjernet) til bilen ble priset. Aktiv annonse = 0.
@@ -335,14 +343,14 @@
     var rad = function (x, egen, id, km, pris, status) {
       return '<tr style="background:' + (egen ? '#F3F6F4' : '#fff') + '"><td style="' + td + st(0) + '">' + id + '</td><td style="' + td + st(1, ';text-align:right') + '">' + km + '</td><td style="' + td + st(2, ';text-align:right') + '">' + pris + '</td><td style="' + td + st(3, ';border-right:1px solid #E7EBE4') + '">' + status + '</td>' +
         '<td class="au-tv-alder" style="' + td + ';padding-left:6px;text-overflow:clip;white-space:normal">' + (egen ? '' : alderCelle(x)) + '</td>' +
-        '<td style="' + td + ';max-width:190px;overflow:hidden;text-overflow:ellipsis;padding-left:8px" title="' + esc(mdl(x)) + '">' + esc(mdl(x) || '–') + '</td>' +
-        felt.map(function (f) { return '<td style="' + td + '">' + cel(f[1](x, egen), f[2], egen, f[3]) + (egen && f[0] === 'År' ? aarMerke : '') + '</td>'; }).join('') + '</tr>';
+        '<td class="au-tv-mdl au-tv-bryt" style="' + td + ';padding-left:8px" title="' + esc(mdl(x)) + '">' + esc(mdl(x) || '–') + '</td>' +
+        felt.map(function (f) { return '<td class="au-tv-bryt' + (f[0] === 'År' || f[0] === 'Hk' ? ' au-tv-ord' : '') + '" style="' + td + '">' + cel(f[1](x, egen), f[2], egen, f[3]) + (egen && f[0] === 'År' ? aarMerke : '') + '</td>'; }).join('') + '</tr>';
     };
     var html = '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#004225;margin-bottom:4px">TVILLINGER ' + tv.length + '</div>';
     if (utst(me)) html += '<div style="font-size:13px;line-height:1.45;margin:0 0 8px;padding:6px 10px;background:#F3F6F4;border-radius:6px"><b>Bilens utstyr:</b> ' + esc(utst(me)) + '</div>';
     if (tv.length) {
-      html += '<div class="au-tv-wrap" style="max-width:100%;min-width:0;overflow:hidden"><table class="au-tv2" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%;max-width:100%;table-layout:fixed"><tr style="text-align:left;color:#5E6B62;font-size:10px;background:#fff"><th style="width:11%' + st(0) + '">Finn</th><th style="width:9%;text-align:right' + st(1) + '">Km</th><th style="width:10%;text-align:right' + st(2) + '">Pris</th><th style="width:8%' + st(3, ';border-right:1px solid #E7EBE4') + '">Status</th><th style="width:14%;padding-left:6px" title="Alder og dato for siste hendelse (solgt eller fjernet). Alderen er målt fra siste hendelse til bilen ble priset, ikke til i dag. Aktiv annonse står som «aktiv». Grønn: 30 dager eller mindre. Rød: over 3 mnd.">Alder / dato</th><th style="width:10%;padding-left:4px">Modell</th>' +
-        felt.map(function (f) { return '<th>' + f[0] + '</th>'; }).join('') + '</tr>' +
+      html += '<div class="au-tv-wrap" style="max-width:100%;min-width:0;overflow:hidden"><table class="au-tv2" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%;max-width:100%;table-layout:fixed"><tr style="text-align:left;color:#5E6B62;font-size:10px;background:#fff"><th style="width:11%' + st(0) + '">Finn</th><th style="width:9%;text-align:right' + st(1) + '">Km</th><th style="width:9.5%;text-align:right' + st(2) + '">Pris</th><th style="width:8%' + st(3, ';border-right:1px solid #E7EBE4') + '">Status</th><th style="width:13%;padding-left:6px" title="Alder og dato for siste hendelse (solgt eller fjernet). Alderen er målt fra siste hendelse til bilen ble priset, ikke til i dag. Aktiv annonse står som «aktiv». Grønn: 30 dager eller mindre. Rød: over 3 mnd.">Alder / dato</th><th style="width:' + (ev ? 13 : 17) + '%;padding-left:8px">Modell</th>' +
+        felt.map(function (f) { return '<th' + (f[0] === 'År' ? ' style="width:6.5%"' : f[0] === 'Hk' ? ' style="width:5.5%"' : '') + '>' + f[0] + '</th>'; }).join('') + '</tr>' +
         rad(me, true, '<b>Bilen</b>', auKm(ag, b) != null ? auKr(auKm(ag, b)) : '–', '', '') +
         tv.map(function (t) {
           var url = t.lenke || (t.finnkode ? 'https://www.finn.no/mobility/item/' + t.finnkode : null);
@@ -465,7 +473,7 @@
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
-    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik: samme modell, drivstoff, gir og variant, år ±1, km ±30 %. Nær: år ±2, km ±40 %.</div>';
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik: samme modell, drivstoff, gir og variant, år ±1, km ±30 %. Nær: år ±2, km ±40 %. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med.</div>';
     return h + '</div>';
   }
   window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
