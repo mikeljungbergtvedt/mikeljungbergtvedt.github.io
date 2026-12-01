@@ -283,7 +283,8 @@
     // c573: tvillingtabell med alle felt som skiller ekte fra falske tvillinger. Avvik fra bilen i rødt. Ingen gjetting: mangler = «–».
     /* c756 (Mike 01.12): tabellen viser bare kodetvillingene (ag.kode_tabell fra Minien, v20.283 / auto-score v4.29: eksakt karosseri,
        drivlinje, gir, drivstoff og hk innen 4 %). Agentenes gamle liste (ag.tvillinger) vises ikke lenger. Mangler kode_tabell
-       (bilen er priset før v20.282): «Ikke priset med kodetvillinger». 0 kodetvillinger: grunnen fra Minien. */
+       (bilen er priset før v20.282): «Ikke priset med kodetvillinger». 0 kodetvillinger: grunnen fra Minien.
+       c758: overskriften er «TVILLINGER · » + kode_tabell.visning når feltet finnes, ellers «TVILLINGER N». */
     var kt = ag.kode_tabell && typeof ag.kode_tabell === 'object' ? ag.kode_tabell : null;
     var tv = kt && Array.isArray(kt.rader) ? kt.rader : [];
     var me = ag.bilen || {};
@@ -350,7 +351,9 @@
         '<td class="au-tv-mdl au-tv-bryt" style="' + td + ';padding-left:8px" title="' + esc(mdl(x)) + '">' + esc(mdl(x) || '–') + '</td>' +
         felt.map(function (f) { return '<td class="au-tv-bryt' + (f[0] === 'År' || f[0] === 'Hk' ? ' au-tv-ord' : '') + '" style="' + td + '">' + cel(f[1](x, egen), f[2], egen, f[3]) + (egen && f[0] === 'År' ? aarMerke : '') + '</td>'; }).join('') + '</tr>';
     };
-    var html = '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#004225;margin-bottom:4px">TVILLINGER ' + tv.length + '</div>';
+    /* c758 (Mike 01.12 «legg ut»): overskriften viser kode_tabell.visning («8 nærmeste av 20») når Minien har kuttet lista. Ellers som før: «TVILLINGER N». */
+    var tvOverskrift = (kt && kt.visning) ? ('TVILLINGER · ' + kt.visning) : ('TVILLINGER ' + tv.length);
+    var html = '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#004225;margin-bottom:4px">' + tvOverskrift + '</div>';
     if (utst(me)) html += '<div style="font-size:13px;line-height:1.45;margin:0 0 8px;padding:6px 10px;background:#F3F6F4;border-radius:6px"><b>Bilens utstyr:</b> ' + esc(utst(me)) + '</div>';
     if (tv.length) {
       html += '<div class="au-tv-wrap" style="max-width:100%;min-width:0;overflow:hidden"><table class="au-tv2" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%;max-width:100%;table-layout:fixed"><tr style="text-align:left;color:#5E6B62;font-size:10px;background:#fff"><th style="width:11%' + st(0) + '">Finn</th><th style="width:9%;text-align:right' + st(1) + '">Km</th><th style="width:9.5%;text-align:right' + st(2) + '">Pris</th><th style="width:8%' + st(3, ';border-right:1px solid #E7EBE4') + '">Status</th><th style="width:13%;padding-left:6px" title="Alder og dato for siste hendelse (solgt eller fjernet). Alderen er målt fra siste hendelse til bilen ble priset, ikke til i dag. Aktiv annonse står som «aktiv». Grønn: 30 dager eller mindre. Rød: over 3 mnd.">Alder / dato</th><th style="width:' + (ev ? 13 : 17) + '%;padding-left:8px">Modell</th>' +
