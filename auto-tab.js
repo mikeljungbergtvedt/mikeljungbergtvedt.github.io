@@ -281,7 +281,11 @@
     var grid = lbl && lbl.parentElement && lbl.parentElement.parentElement;
     if (!grid || grid.getAttribute('data-fsd') === '2') return;
     // c573: tvillingtabell med alle felt som skiller ekte fra falske tvillinger. Avvik fra bilen i rødt. Ingen gjetting: mangler = «–».
-    var tv = Array.isArray(ag.tvillinger) ? ag.tvillinger : [];
+    /* c756 (Mike 01.12): tabellen viser bare kodetvillingene (ag.kode_tabell fra Minien, v20.283 / auto-score v4.29: eksakt karosseri,
+       drivlinje, gir, drivstoff og hk innen 4 %). Agentenes gamle liste (ag.tvillinger) vises ikke lenger. Mangler kode_tabell
+       (bilen er priset før v20.282): «Ikke priset med kodetvillinger». 0 kodetvillinger: grunnen fra Minien. */
+    var kt = ag.kode_tabell && typeof ag.kode_tabell === 'object' ? ag.kode_tabell : null;
+    var tv = kt && Array.isArray(kt.rader) ? kt.rader : [];
     var me = ag.bilen || {};
     var tekst = function (x) { return [x.modell, x.motor, x.tittel].filter(Boolean).join(' '); };
     var drv = function (x) { var d = String(x.drivlinje || ''); if (/4|awd|firehjul/i.test(d)) return '4WD'; if (/2|fwd|rwd|forhjul|bakhjul/i.test(d)) return '2WD'; return /xdrive|quattro|4motion|4matic|awd|4x4|4wd|allrad|e-four|all4/i.test(tekst(x)) ? '4WD' : null; };
@@ -362,7 +366,7 @@
         var kode = (String(t.lenke || t.finnkode || '').match(/(\d{6,})/) || [])[1] || '–';
         return '<div style="font-size:12.5px;line-height:1.45;padding:4px 0;border-top:1px solid #E7EBE4"><b>' + esc(kode) + '</b> · ' + (t.pris ? auKr(t.pris) + ' · ' : '') + esc(utst(t)) + '</div>';
       }).join('');
-    } else html += '<div style="font-size:12.5px;color:#5E6B62">FSD og Benchmark har ingen tvillinger for bilen.</div>';
+    } else html += '<div style="font-size:12.5px;color:#5E6B62">' + (kt ? 'Ingen kodetvillinger' + (kt.grunn ? ' (' + esc(kt.grunn) + ')' : '') + '. Bilen prises manuelt.' : 'Ikke priset med kodetvillinger.') + '</div>'; /* c756 */
     html += auAuksjonHtml(b, ag); /* c752 */
     grid.setAttribute('data-fsd', '2');
     setTimeout(function () { auStickyLefts(grid); }, 0);
