@@ -281,7 +281,11 @@
     var grid = lbl && lbl.parentElement && lbl.parentElement.parentElement;
     if (!grid || grid.getAttribute('data-fsd') === '2') return;
     // c573: tvillingtabell med alle felt som skiller ekte fra falske tvillinger. Avvik fra bilen i rødt. Ingen gjetting: mangler = «–».
-    var tv = Array.isArray(ag.tvillinger) ? ag.tvillinger : [];
+    /* c756 (Mike 01.12): tabellen viser bare kodetvillingene (ag.kode_tabell fra Minien, v20.283 / auto-score v4.29: eksakt karosseri,
+       drivlinje, gir, drivstoff og hk innen 4 %). Agentenes gamle liste (ag.tvillinger) vises ikke lenger. Mangler kode_tabell
+       (bilen er priset før v20.282): «Ikke priset med kodetvillinger». 0 kodetvillinger: grunnen fra Minien. */
+    var kt = ag.kode_tabell && typeof ag.kode_tabell === 'object' ? ag.kode_tabell : null;
+    var tv = kt && Array.isArray(kt.rader) ? kt.rader : [];
     var me = ag.bilen || {};
     var tekst = function (x) { return [x.modell, x.motor, x.tittel].filter(Boolean).join(' '); };
     var drv = function (x) { var d = String(x.drivlinje || ''); if (/4|awd|firehjul/i.test(d)) return '4WD'; if (/2|fwd|rwd|forhjul|bakhjul/i.test(d)) return '2WD'; return /xdrive|quattro|4motion|4matic|awd|4x4|4wd|allrad|e-four|all4/i.test(tekst(x)) ? '4WD' : null; };
@@ -362,7 +366,7 @@
         var kode = (String(t.lenke || t.finnkode || '').match(/(\d{6,})/) || [])[1] || '–';
         return '<div style="font-size:12.5px;line-height:1.45;padding:4px 0;border-top:1px solid #E7EBE4"><b>' + esc(kode) + '</b> · ' + (t.pris ? auKr(t.pris) + ' · ' : '') + esc(utst(t)) + '</div>';
       }).join('');
-    } else html += '<div style="font-size:12.5px;color:#5E6B62">FSD og Benchmark har ingen tvillinger for bilen.</div>';
+    } else html += '<div style="font-size:12.5px;color:#5E6B62">' + (kt ? 'Ingen kodetvillinger' + (kt.grunn ? ' (' + esc(kt.grunn) + ')' : '') + '. Bilen prises manuelt.' : 'Ikke priset med kodetvillinger.') + '</div>'; /* c756 */
     html += auAuksjonHtml(b, ag); /* c752 */
     grid.setAttribute('data-fsd', '2');
     setTimeout(function () { auStickyLefts(grid); }, 0);
@@ -458,13 +462,26 @@
       h += '<div style="font-size:12.5px;color:#5E6B62">' + esc(a.grunn ? a.grunn.charAt(0).toUpperCase() + a.grunn.slice(1) + '.' : 'Ingen like biler solgt i perioden.') + '</div></div>';
       return h;
     }
+    /* c757 (Mike 01.12: «inntil karroseri fix er der må vi ha alle kolonner i auksjon tabell»): alle kolonner fra Minien (v20.283):
+       modell/variant, år, km, hk/kW, drift, gir, drivstoff og karosseri. Karosseri «ukjent» når auksjonslista ikke sier det.
+       Første rad er bilen selv (a.bil_rad). Mangler et felt: «–». */
+    var str = function (v) { return v == null || v === '' ? '–' : String(v); };
+    var girT = function (g) { return g === 'a' ? 'Aut' : g === 'm' ? 'Man' : str(g); };
+    var hkT = function (r) { return r.hk || r.kw ? (r.hk ? r.hk + ' hk' : '') + (r.kw ? (r.hk ? ' / ' : '') + r.kw + ' kW' : '') : '–'; };
+    var drsT = function (d) { d = str(d); return d === '–' ? d : d.charAt(0).toUpperCase() + d.slice(1); };
+    var ekstra = function (r) {
+      return '<td style="' + td + '">' + esc(hkT(r)) + '</td><td style="' + td + '">' + esc(str(r.drivlinje)) + '</td><td style="' + td + '">' + esc(girT(r.gir)) + '</td>' +
+        '<td style="' + td + '">' + esc(drsT(r.drivstoff)) + '</td><td style="' + td + (r.karosseri === 'ukjent' ? ';color:#9AA39C' : '') + '">' + esc(str(r.karosseri)) + '</td>';
+    };
     var rad = function (r, lik) {
       return '<tr' + (lik ? '' : ' style="color:#5a665f"') + '><td style="' + td + '">' + dato(r.dato) + '</td><td style="' + td + '">' + esc(r.aar != null ? r.aar : '–') + '</td><td style="' + td + ';text-align:right">' + (r.km != null ? auKr(r.km) : '–') + '</td>' +
-        '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc(r.type || '–') + '</td>' +
+        '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc([r.modell, r.type].filter(Boolean).join(' ') || '–') + '</td>' + ekstra(r) +
         '<td style="' + td + '"><span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:' + (lik ? '#DCE8FB;color:#174a96' : '#EEF1EE;color:#4f5b54') + '">' + (lik ? 'Lik' : 'Nær') + '</span></td></tr>';
     };
     h += '<div style="max-width:100%;overflow-x:auto"><table class="au-auk" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%"><tr style="text-align:left;color:#5E6B62;font-size:10px">' +
-      '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px">Variant</th><th></th></tr>' +
+      '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px">Modell / variant</th>' +
+      '<th style="padding:3px 6px">Hk / kW</th><th style="padding:3px 6px">Drift</th><th style="padding:3px 6px">Gir</th><th style="padding:3px 6px">Drivstoff</th><th style="padding:3px 6px">Karosseri</th><th></th></tr>' +
+      (a.bil_rad ? '<tr style="background:#F3F6F4;font-weight:600"><td style="' + td + '">Bilen</td><td style="' + td + '">' + esc(str(a.bil_rad.aar)) + '</td><td style="' + td + ';text-align:right">' + (a.bil_rad.km != null ? auKr(a.bil_rad.km) : '–') + '</td><td style="' + td + '"></td><td style="' + td + '"></td>' + ekstra(a.bil_rad) + '<td style="' + td + '"></td></tr>' : '') +
       like.map(function (r) { return rad(r, true); }).join('') + naere.map(function (r) { return rad(r, false); }).join('');
     if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : (nL + nN) + ' like og nære') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
     h += '</table></div>';
@@ -473,7 +490,7 @@
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
-    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik: samme modell, drivstoff, gir og variant, år ±1, km ±30 %. Nær: år ±2, km ±40 %. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med.</div>';
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
     return h + '</div>';
   }
   window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
