@@ -465,7 +465,8 @@
       h += '<div style="font-size:12.5px;color:#5E6B62">' + esc(a.grunn ? a.grunn.charAt(0).toUpperCase() + a.grunn.slice(1) + '.' : 'Ingen like biler solgt i perioden.') + '</div></div>';
       return h;
     }
-    /* c757 (Mike 01.12: «inntil karroseri fix er der må vi ha alle kolonner i auksjon tabell»): alle kolonner fra Minien (v20.283):
+    /* c759 (Mike 01.12: «få inn link i auksjonspris tabell»): solgtdato er lenke til Autoringen-objektet når raden har url (v20.288), samme stil som tvillingtabellen (target=_blank rel=noopener color:#004225). Bare kjente Autoringen-lot-URL-er. Uten url: bare dato.
+       c757 (Mike 01.12: «inntil karroseri fix er der må vi ha alle kolonner i auksjon tabell»): alle kolonner fra Minien (v20.283):
        modell/variant, år, km, hk/kW, drift, gir, drivstoff og karosseri. Karosseri «ukjent» når auksjonslista ikke sier det.
        Første rad er bilen selv (a.bil_rad). Mangler et felt: «–». */
     var str = function (v) { return v == null || v === '' ? '–' : String(v); };
@@ -476,8 +477,13 @@
       return '<td style="' + td + '">' + esc(hkT(r)) + '</td><td style="' + td + '">' + esc(str(r.drivlinje)) + '</td><td style="' + td + '">' + esc(girT(r.gir)) + '</td>' +
         '<td style="' + td + '">' + esc(drsT(r.drivstoff)) + '</td><td style="' + td + (r.karosseri === 'ukjent' ? ';color:#9AA39C' : '') + '">' + esc(str(r.karosseri)) + '</td>';
     };
+    var aukUrl = function (u) { return /^https:\/\/autoringen\.no\/auctions\/\d+\/lots\/\d+\/?$/.test(String(u || '')) ? String(u) : ''; };
+    var datoLenke = function (r) {
+      var t = dato(r.dato), u = aukUrl(r.url);
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t);
+    };
     var rad = function (r, lik) {
-      return '<tr' + (lik ? '' : ' style="color:#5a665f"') + '><td style="' + td + '">' + dato(r.dato) + '</td><td style="' + td + '">' + esc(r.aar != null ? r.aar : '–') + '</td><td style="' + td + ';text-align:right">' + (r.km != null ? auKr(r.km) : '–') + '</td>' +
+      return '<tr' + (lik ? '' : ' style="color:#5a665f"') + '><td style="' + td + '">' + datoLenke(r) + '</td><td style="' + td + '">' + esc(r.aar != null ? r.aar : '–') + '</td><td style="' + td + ';text-align:right">' + (r.km != null ? auKr(r.km) : '–') + '</td>' +
         '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc([r.modell, r.type].filter(Boolean).join(' ') || '–') + '</td>' + ekstra(r) +
         '<td style="' + td + '"><span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:' + (lik ? '#DCE8FB;color:#174a96' : '#EEF1EE;color:#4f5b54') + '">' + (lik ? 'Lik' : 'Nær') + '</span></td></tr>';
     };
