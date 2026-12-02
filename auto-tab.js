@@ -5,6 +5,8 @@
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
   // c760 (02.12): drivstoff fra car.info i samme header, etter årsmodell.
   // c761 (02.12): auksjonstabellen lenker bare til ERP-bilen (liste 8 / paErpHref / internnr). Ingen Autoringen-reserve; uten id: ingen lenke.
+  // c764 (02.12): når alder_sperre / «Få tvillinger – pris manuelt» låser Send, forhåndsutfylles Finn-pris med agent.mid_anker
+  // (fossefall-topp). «Godkjenn» lagrer via /qa/anker og kjører samme Send-løp i ett klikk. Ingen autosend. Tallet kan endres før klikk.
   // c763 (02.12): kolonnen «Takst» i auksjonstabellen: ikon (normal / dårligere enn normalt / ukjent) fra r.takst (Mini v20.292). Bare visning.
   // c762 (02.12): lenken i auksjonstabellen er ERP-bilen på https://biladministrasjon.no/cars/{id} (final_estimate/{id} ga «No query results for model DriveNoCar»).
   // c685 (04.11): heftelser fra Brreg (auto-score.json: b.brreg.status ok|feil|mangler). Feil → rød merking på kortet og Send sperret. Funn vises ikke.
@@ -84,6 +86,7 @@
     });
     auKmSperreSend(c, b); /* c718: etter anker/bud, så de ikke blir med i sperren */
     auMpKnapp(c, b); /* c725 */
+    auGodkjennFyll(c, b); /* c764 */
     var tp = c.querySelector('.au-send-topp'), bn = c.querySelector('.qa-send-btn');
     if (tp && bn) {
       tp.disabled = bn.disabled;
@@ -541,6 +544,43 @@
     return +m[1] > 0 ? { t: 'Få tvillinger – pris manuelt', g: 'For få ferske tvillinger (' + m[1] + ')' } : { t: 'Ingen tvillinger – pris manuelt', g: 'Ingen ferske tvillinger' };
   }
   window.auTvillingManuell = auTvillingManuell;
+
+  /* c764 (Mike 02.12): «jeg vil kunne godkjenne med 1 klikk». Når Send er låst av få/gamle tvillinger (alder_sperre),
+     forhåndsutfylles .qa-anker-input med agent.mid_anker (fossefall-topp, f.eks. 127000). «Godkjenn» lagrer via /qa/anker
+     og kjører samme Send som i dag. Feltet overskrives ikke hvis Mike har endret tallet. Ingen autosend. */
+  function auGodkjennFyll(c, b) {
+    var ag = b && b.agent, inp = c.querySelector('.qa-anker-input');
+    var mid = ag && ag.mid_pris != null ? ag.mid_pris : null;
+    var tvM = auTvillingManuell(ag, b, mid);
+    var anker = Number(ag && ag.mid_anker);
+    if (!(anker >= 5000)) anker = Number(b && b.finn_utpris);
+    var kn = c.querySelector('.qa-godkjenn-btn');
+    if (!tvM || !(anker >= 5000) || !inp) { if (kn) kn.remove(); return; }
+    if (!inp.getAttribute('data-forhands-satt')) {
+      inp.value = String(anker);
+      inp.setAttribute('data-forhands', String(anker));
+      inp.setAttribute('data-forhands-satt', '1');
+    } else if (String(inp.value) === String(inp.getAttribute('data-forhands')) && String(inp.getAttribute('data-forhands')) !== String(anker)) {
+      inp.value = String(anker);
+      inp.setAttribute('data-forhands', String(anker));
+    }
+    if (!kn) {
+      kn = document.createElement('button');
+      kn.type = 'button';
+      kn.className = 'qa-godkjenn-btn';
+      kn.textContent = 'Godkjenn';
+      kn.title = 'Lagrer Finn-prisen i feltet (forhåndsutfylt med fossefall-toppen; du kan endre tallet) og sender til kunden. Ett klikk, ingen autosend.';
+      kn.style.cssText = 'padding:8px 14px;background:#004225;color:#fff;border:0;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;';
+      kn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (typeof window.qaGodkjenn === 'function') window.qaGodkjenn(kn);
+      });
+      var sett = c.querySelector('.qa-anker-btn');
+      if (sett && sett.parentNode) sett.parentNode.appendChild(kn);
+      else if (inp.parentNode) inp.parentNode.appendChild(kn);
+    }
+  }
+  window.auGodkjennFyll = auGodkjennFyll;
   /* c727: gul header sier grunnen med vanlige ord i stedet for «TVIL» og «⚠ AVVIK». Ukjent grunn: «Tvil» som før, teksten står på linjen under. */
   function auTvilKort(ag, avv) {
     var t = String(auTvil(ag) || ''), r = [];
@@ -1588,7 +1628,7 @@
         if (pmG) { rute = 'PRIS MANUELL'; hF = AU_PM.tekst; hB = AU_PM.bak; hK = AU_PM.kant; }
         /* c727: mangel på tvillinger = manuell prising. Samme oransje header, grunnen på linjen under. */
         var tvM = (!pmG && !auAvvis(agF) && !auStopp(agF)) ? auTvillingManuell(agF, b, avv0.mid) : null;
-        if (tvM) { rute = tvM.t; pmG = tvM.g + '. Sett Finn-pris eller Antatt bud for å åpne Send.'; hF = AU_PM.tekst; hB = AU_PM.bak; hK = AU_PM.kant; }
+        if (tvM) { rute = tvM.t; pmG = tvM.g + '. Godkjenn (ett klikk) eller sett Finn-pris / Antatt bud for å sende.'; hF = AU_PM.tekst; hB = AU_PM.bak; hK = AU_PM.kant; }
         /* c678 (Mike 30.10): kunden har svart Ja på skade utover vanlig bruk. Gul header, kundens fritekst under. */
         var skG = (b.skade_egen && !pmG && !auAvvis(agF) && !auStopp(agF)) ? (b.skade_tekst || '') : null;
         /* c704 (Mike 11.11): header «Skade: Ja», selgerkommentaren vises bare i Selgerkommentar-boksen. */ if (skG != null) { rute = 'Skade: Ja'; hF = AU_DEMPET.y.tekst; hB = AU_DEMPET.y.bak; hK = AU_DEMPET.y.kant; }
