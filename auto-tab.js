@@ -1040,6 +1040,16 @@
       if (fskEl.getAttribute('data-sig') !== fskH) { fskEl.innerHTML = fskH; fskEl.setAttribute('data-sig', fskH);
         fskEl.style.cssText = 'margin:0 0 10px;padding:6px 10px;border:1px dashed #9AA39C;border-radius:6px;background:#FAFAF7;font-size:12px;line-height:1.45;color:#3B4740;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere'; }
     } else if (fskEl) fskEl.remove();
+    /* c768 (Mike 2.12): SKYGGE for «Tillegg per drivstoff». Minien regner hva Lav–høy ville blitt (b.drivstoff_skygge fra
+       auto-score v4.34). Bare én linje under prisoversikten. Ingenting er slått på. Linja forsvinner når bryteren er på. */
+    var dsk = b.drivstoff_skygge, dskEl = c.querySelector('.au-drivstoff-skygge');
+    if (dsk && dsk.lav > 0 && dsk.hoy > 0 && grid && grid.parentNode) {
+      var dskH = '<b>Drivstofftillegg (ikke i bruk):</b> ' + esc(dsk.navn || 'Drivstoff') + ' ' + esc(String(dsk.pct).replace('.', ',')) + ' %' + (dsk.kilde === 'forslag' ? ' (forslag, raden er tom)' : '') +
+        ' → <b>' + k(dsk.lav) + '–' + k(dsk.hoy) + '</b>.' + (dsk.lav_i_dag ? ' I dag ' + k(dsk.lav_i_dag) + '–' + k(dsk.hoy_i_dag) + '.' : '');
+      if (!dskEl) { dskEl = document.createElement('div'); dskEl.className = 'au-drivstoff-skygge'; var etter = c.querySelector('.au-flagg-skygge') || grid; etter.parentNode.insertBefore(dskEl, etter.nextSibling); }
+      if (dskEl.getAttribute('data-sig') !== dskH) { dskEl.innerHTML = dskH; dskEl.setAttribute('data-sig', dskH);
+        dskEl.style.cssText = 'margin:0 0 10px;padding:6px 10px;border:1px dashed #9AA39C;border-radius:6px;background:#FAFAF7;font-size:12px;line-height:1.45;color:#3B4740;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere'; }
+    } else if (dskEl) dskEl.remove();
     [].forEach.call(c.querySelectorAll('div'), function (d) {
       if (d.children.length > 3) return;
       var t = (d.textContent || '').trim();
