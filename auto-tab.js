@@ -5,6 +5,7 @@
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
   // c760 (02.12): drivstoff fra car.info i samme header, etter årsmodell.
   // c761 (02.12): auksjonstabellen lenker bare til ERP-bilen (liste 8 / paErpHref / internnr). Ingen Autoringen-reserve; uten id: ingen lenke.
+  // c763 (02.12): kolonnen «Takst» i auksjonstabellen: ikon (normal / dårligere enn normalt / ukjent) fra r.takst (Mini v20.291). Bare visning.
   // c762 (02.12): lenken i auksjonstabellen er ERP-bilen på https://biladministrasjon.no/cars/{id} (final_estimate/{id} ga «No query results for model DriveNoCar»).
   // c685 (04.11): heftelser fra Brreg (auto-score.json: b.brreg.status ok|feil|mangler). Feil → rød merking på kortet og Send sperret. Funn vises ikke.
   // c606 (Mike 16.10): stopp fra FSD eller BM behandles likt (ingen pris skrives, kortet viser stoppet og grunnen).
@@ -491,15 +492,28 @@
       var t = dato(r.dato), u = aukErpHref(r);
       return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t);
     };
+    /* c763 (Mike 02.12: «tabell må vise ikon på om takst er normal eller dårligere enn normalt gitt alder og km»): ikon per rad fra r.takst
+       (Mini v20.291, auksjon-takst.js). normal = grønn hake, dårligere = rød trekant, ukjent = grå «?» (aldri gjetting). Tooltip sier hvorfor. Bare visning. */
+    var taksIkon = function (r) {
+      var t = r && r.takst, niva = t && t.niva, tips, tegn, farge, bak;
+      if (niva === 'normal' || niva === 'darlig') {
+        tips = String(t.tekst || '') + (niva === 'darlig' && t.tekniske && t.tekniske.length ? '\nTekniske funn: ' + t.tekniske.join('; ') : '') + '\nKilde: takstrapporten i ERP.';
+        if (niva === 'normal') { tegn = '&#10003;'; farge = '#1B5E20'; bak = '#E3F1E6'; } else { tegn = '&#9650;'; farge = '#B3261E'; bak = '#FBE3E0'; }
+      } else {
+        tips = 'Takst ukjent' + (t && t.grunn ? ': ' + t.grunn : (t ? '' : ': ikke lest ennå')) + '. Ingen vurdering.';
+        tegn = '?'; farge = '#6B756F'; bak = '#EEF1EE';
+      }
+      return '<span class="au-takst" data-niva="' + esc(niva || 'ukjent') + '" title="' + esc(tips) + '" aria-label="' + esc(tips) + '" style="display:inline-block;min-width:18px;text-align:center;border-radius:99px;padding:0 5px;font-size:11px;font-weight:800;line-height:17px;cursor:help;color:' + farge + ';background:' + bak + '">' + tegn + '</span>';
+    };
     var rad = function (r, lik) {
       return '<tr' + (lik ? '' : ' style="color:#5a665f"') + '><td style="' + td + '">' + datoLenke(r) + '</td><td style="' + td + '">' + esc(r.aar != null ? r.aar : '–') + '</td><td style="' + td + ';text-align:right">' + (r.km != null ? auKr(r.km) : '–') + '</td>' +
-        '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc([r.modell, r.type].filter(Boolean).join(' ') || '–') + '</td>' + ekstra(r) +
+        '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';text-align:center">' + taksIkon(r) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc([r.modell, r.type].filter(Boolean).join(' ') || '–') + '</td>' + ekstra(r) +
         '<td style="' + td + '"><span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:' + (lik ? '#DCE8FB;color:#174a96' : '#EEF1EE;color:#4f5b54') + '">' + (lik ? 'Lik' : 'Nær') + '</span></td></tr>';
     };
     h += '<div style="max-width:100%;overflow-x:auto"><table class="au-auk" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%"><tr style="text-align:left;color:#5E6B62;font-size:10px">' +
-      '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px">Modell / variant</th>' +
+      '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px;text-align:center" title="Takst: normal eller dårligere enn normalt gitt alder og km">Takst</th><th style="padding:3px 6px">Modell / variant</th>' +
       '<th style="padding:3px 6px">Hk / kW</th><th style="padding:3px 6px">Drift</th><th style="padding:3px 6px">Gir</th><th style="padding:3px 6px">Drivstoff</th><th style="padding:3px 6px">Karosseri</th><th></th></tr>' +
-      (a.bil_rad ? '<tr style="background:#F3F6F4;font-weight:600"><td style="' + td + '">Bilen</td><td style="' + td + '">' + esc(str(a.bil_rad.aar)) + '</td><td style="' + td + ';text-align:right">' + (a.bil_rad.km != null ? auKr(a.bil_rad.km) : '–') + '</td><td style="' + td + '"></td><td style="' + td + '"></td>' + ekstra(a.bil_rad) + '<td style="' + td + '"></td></tr>' : '') +
+      (a.bil_rad ? '<tr style="background:#F3F6F4;font-weight:600"><td style="' + td + '">Bilen</td><td style="' + td + '">' + esc(str(a.bil_rad.aar)) + '</td><td style="' + td + ';text-align:right">' + (a.bil_rad.km != null ? auKr(a.bil_rad.km) : '–') + '</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td>' + ekstra(a.bil_rad) + '<td style="' + td + '"></td></tr>' : '') +
       like.map(function (r) { return rad(r, true); }).join('') + naere.map(function (r) { return rad(r, false); }).join('');
     if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : (nL + nN) + ' like og nære') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
     h += '</table></div>';
@@ -508,7 +522,7 @@
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
-    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (anmerkninger i takstrapporten), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
     return h + '</div>';
   }
   window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
