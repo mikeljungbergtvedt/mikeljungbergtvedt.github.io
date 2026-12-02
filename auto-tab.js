@@ -3,6 +3,8 @@
   // c572: skjul gamle auto-tellere («populert», «Kokker») og bytt IDENT/COMPS med tvillingene FSD og Benchmark brukte (Mike 13.10).
   // c720 (Mike 18.11): CSS-en (qa572-css) ligger nå i <head> i peasy-pulse.html, så den gjelder fra første tegning av QA-kortet.
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
+  // c760 (02.12): drivstoff fra car.info i samme header, etter årsmodell.
+  // c761 (02.12): auksjonstabellen lenker bare til ERP-bilen (liste 8 / paErpHref / internnr). Ingen Autoringen-reserve; uten id: ingen lenke.
   // c685 (04.11): heftelser fra Brreg (auto-score.json: b.brreg.status ok|feil|mangler). Feil → rød merking på kortet og Send sperret. Funn vises ikke.
   // c606 (Mike 16.10): stopp fra FSD eller BM behandles likt (ingen pris skrives, kortet viser stoppet og grunnen).
   function auStopp(ag) { return QaGronn.stopp(ag); }
@@ -477,9 +479,20 @@
       return '<td style="' + td + '">' + esc(hkT(r)) + '</td><td style="' + td + '">' + esc(str(r.drivlinje)) + '</td><td style="' + td + '">' + esc(girT(r.gir)) + '</td>' +
         '<td style="' + td + '">' + esc(drsT(r.drivstoff)) + '</td><td style="' + td + (r.karosseri === 'ukjent' ? ';color:#9AA39C' : '') + '">' + esc(str(r.karosseri)) + '</td>';
     };
-    var aukUrl = function (u) { return /^https:\/\/autoringen\.no\/auctions\/\d+\/lots\/\d+\/?$/.test(String(u || '')) ? String(u) : ''; };
+    /* c761 (Mike 02.12: Autoringen-lenken er ikke til bilen og er ingen fallback; internnr mangler aldri om det er bygget likt som liste 8):
+       solgtdato lenker bare til bilen i ERP, samme som liste 8 (paErpHref → final_estimate/{id}) når raden har internnr (feltet id).
+       Uten id: bare dato, ingen Autoringen-lenke. */
+    var aukErpHref = function (r) {
+      var id = r && (r.id != null && r.id !== '' ? r.id : r.internnr);
+      if (typeof window.paErpHref === 'function') {
+        var h = window.paErpHref(id);
+        if (h) return h;
+      }
+      id = String(id == null ? '' : id).trim();
+      return id ? 'https://biladministrasjon.no/cars_driveno/processing/final_estimate/' + encodeURIComponent(id) : '';
+    };
     var datoLenke = function (r) {
-      var t = dato(r.dato), u = aukUrl(r.url);
+      var t = dato(r.dato), u = aukErpHref(r);
       return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t);
     };
     var rad = function (r, lik) {
@@ -1571,10 +1584,12 @@
         /* c728 (Mike 23.11): skade er ofte en ripe og fanges av lav–høy. Gul «Skade: Ja» med åpen Send, som før c727. Oransje betyr bare at Send er låst. */
         var fP0 = agF.fsd && agF.fsd.pris, bP0 = agF.benchmark && agF.benchmark.pris;
         // c686 (05.11): merke, modell og årsmodell først i headeren, før FSD/Bench.
+        // c760 (Mike 02.12): drivstoff fra car.info (ag.bilen.carinfo.drivstoff, samme som ORIGIN-CV) etter årsmodell. Mangler: vises ikke.
         var navn0 = String(b.bil || '').replace(/\s+/g, ' ').trim();
         var aar0 = (agF.bil && agF.bil.kilde !== 'vegvesen' && agF.bil.modellaar) || agF.erp_aar || null;
         if (navn0 && aar0 && !/\b(19|20)\d{2}\b/.test(navn0)) navn0 += ' ' + aar0;
-        var midt0 = (navn0 ? [navn0] : []).concat(['FSD ' + kk(fP0), 'Bench ' + kk(bP0)]);
+        var stof0 = String((agF.bilen && agF.bilen.carinfo && agF.bilen.carinfo.drivstoff) || '').trim();
+        var midt0 = (navn0 ? [navn0] : []).concat(stof0 ? [stof0] : []).concat(['FSD ' + kk(fP0), 'Bench ' + kk(bP0)]);
         if (fP0 && bP0) midt0.push(avv0.varsel ? (fP0 >= bP0 ? '+' : '−') + kk(Math.abs(fP0 - bP0)) + ' / ' + Math.abs(Math.round((fP0 - bP0) / bP0 * 100)) + ' %' : (fP0 >= bP0 ? '+' : '−') + Math.abs(Math.round((fP0 - bP0) / bP0 * 100)) + ' %');
         nyHtml = '<div class="au-hode' + (pmG ? ' au-pris-manuell' : '') + '" style="background:' + hB + ';' + (pmG ? 'border-left:4px solid ' + hK + ';' : '') + 'border-radius:8px;padding:4px 12px;font-size:14.5px;color:#16201B;font-variant-numeric:tabular-nums">' +
           '<div class="au-hode-l"><strong style="color:' + hF + '">' + esc(rute) + '</strong>' + dhM + '<span>' + midt0.map(esc).join(' · ') + '</span>' + auHistIkoner(agF) +
