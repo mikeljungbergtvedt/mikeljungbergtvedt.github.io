@@ -5,7 +5,7 @@
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
   // c760 (02.12): drivstoff fra car.info i samme header, etter årsmodell.
   // c761 (02.12): auksjonstabellen lenker bare til ERP-bilen (liste 8 / paErpHref / internnr). Ingen Autoringen-reserve; uten id: ingen lenke.
-  // c763 (02.12): kolonnen «Takst» i auksjonstabellen: ikon (normal / dårligere enn normalt / ukjent) fra r.takst (Mini v20.291). Bare visning.
+  // c763 (02.12): kolonnen «Takst» i auksjonstabellen: ikon (normal / dårligere enn normalt / ukjent) fra r.takst (Mini v20.292). Bare visning.
   // c762 (02.12): lenken i auksjonstabellen er ERP-bilen på https://biladministrasjon.no/cars/{id} (final_estimate/{id} ga «No query results for model DriveNoCar»).
   // c685 (04.11): heftelser fra Brreg (auto-score.json: b.brreg.status ok|feil|mangler). Feil → rød merking på kortet og Send sperret. Funn vises ikke.
   // c606 (Mike 16.10): stopp fra FSD eller BM behandles likt (ingen pris skrives, kortet viser stoppet og grunnen).
@@ -493,11 +493,12 @@
       return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t);
     };
     /* c763 (Mike 02.12: «tabell må vise ikon på om takst er normal eller dårligere enn normalt gitt alder og km»): ikon per rad fra r.takst
-       (Mini v20.291, auksjon-takst.js). normal = grønn hake, dårligere = rød trekant, ukjent = grå «?» (aldri gjetting). Tooltip sier hvorfor. Bare visning. */
+       (Mini v20.292, auksjon-takst.js: funn fra takstutdrag-jobben, kostnad høy/middels/lav). normal = grønn hake, dårligere = rød trekant, ukjent = grå «?» (aldri gjetting). Tooltip sier hvorfor. Bare visning. */
     var taksIkon = function (r) {
       var t = r && r.takst, niva = t && t.niva, tips, tegn, farge, bak;
       if (niva === 'normal' || niva === 'darlig') {
-        tips = String(t.tekst || '') + (niva === 'darlig' && t.tekniske && t.tekniske.length ? '\nTekniske funn: ' + t.tekniske.join('; ') : '') + '\nKilde: takstrapporten i ERP.';
+        var dyr = (t.dyreste || []).map(function (f, i) { return (i + 1) + '. ' + f.tekst + ' (' + ({ hoy: 'høy', middels: 'middels', lav: 'lav' }[f.kostnad] || f.kostnad) + (f.repareres ? ', må repareres' : '') + ')'; });
+        tips = String(t.tekst || '') + (dyr.length ? '\nDyreste funn:\n' + dyr.join('\n') : '') + '\nKilde: takstutdrag (NAF/Viking/Autoringen-rapporten), ikke brukt i prisingen.';
         if (niva === 'normal') { tegn = '&#10003;'; farge = '#1B5E20'; bak = '#E3F1E6'; } else { tegn = '&#9650;'; farge = '#B3261E'; bak = '#FBE3E0'; }
       } else {
         tips = 'Takst ukjent' + (t && t.grunn ? ': ' + t.grunn : (t ? '' : ': ikke lest ennå')) + '. Ingen vurdering.';
@@ -522,7 +523,7 @@
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
-    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (anmerkninger i takstrapporten), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (kostnadsfunn i takstutdraget, de 3 dyreste i tooltip), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
     return h + '</div>';
   }
   window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
