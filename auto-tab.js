@@ -5,6 +5,7 @@
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
   // c760 (02.12): drivstoff fra car.info i samme header, etter årsmodell.
   // c761 (02.12): auksjonstabellen lenker bare til ERP-bilen (liste 8 / paErpHref / internnr). Ingen Autoringen-reserve; uten id: ingen lenke.
+  // c762 (02.12): lenken i auksjonstabellen er ERP-bilen på https://biladministrasjon.no/cars/{id} (final_estimate/{id} ga «No query results for model DriveNoCar»).
   // c685 (04.11): heftelser fra Brreg (auto-score.json: b.brreg.status ok|feil|mangler). Feil → rød merking på kortet og Send sperret. Funn vises ikke.
   // c606 (Mike 16.10): stopp fra FSD eller BM behandles likt (ingen pris skrives, kortet viser stoppet og grunnen).
   function auStopp(ag) { return QaGronn.stopp(ag); }
@@ -479,17 +480,12 @@
       return '<td style="' + td + '">' + esc(hkT(r)) + '</td><td style="' + td + '">' + esc(str(r.drivlinje)) + '</td><td style="' + td + '">' + esc(girT(r.gir)) + '</td>' +
         '<td style="' + td + '">' + esc(drsT(r.drivstoff)) + '</td><td style="' + td + (r.karosseri === 'ukjent' ? ';color:#9AA39C' : '') + '">' + esc(str(r.karosseri)) + '</td>';
     };
-    /* c761 (Mike 02.12: Autoringen-lenken er ikke til bilen og er ingen fallback; internnr mangler aldri om det er bygget likt som liste 8):
-       solgtdato lenker bare til bilen i ERP, samme som liste 8 (paErpHref → final_estimate/{id}) når raden har internnr (feltet id).
-       Uten id: bare dato, ingen Autoringen-lenke. */
+    /* c762 (Mike 02.12): solgtdato lenker til bilen i ERP på https://biladministrasjon.no/cars/{id} (id = internnr, feltet id på raden).
+       final_estimate/{id} (c761) ga ERP-feil «No query results for model DriveNoCar». Uten id: bare dato, ingen Autoringen-lenke. */
     var aukErpHref = function (r) {
       var id = r && (r.id != null && r.id !== '' ? r.id : r.internnr);
-      if (typeof window.paErpHref === 'function') {
-        var h = window.paErpHref(id);
-        if (h) return h;
-      }
       id = String(id == null ? '' : id).trim();
-      return id ? 'https://biladministrasjon.no/cars_driveno/processing/final_estimate/' + encodeURIComponent(id) : '';
+      return /^\d+$/.test(id) ? 'https://biladministrasjon.no/cars/' + id : '';
     };
     var datoLenke = function (r) {
       var t = dato(r.dato), u = aukErpHref(r);
