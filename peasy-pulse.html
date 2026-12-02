@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#004225">
 <meta name="color-scheme" content="light">
-<title>Peasy Pulse v16.08.c767</title>
+<title>Peasy Pulse v16.08.c768</title>
 <meta http-equiv="Cache-Control" content="public, max-age=86400">
 <style>
 html,body{background:#F2F7F9;color:#004225;min-height:100%;margin:0}
@@ -45,7 +45,7 @@ window.paEnhet=paEnhet;
   };
 })();
 </script>
-<script>document.title='Peasy Pulse v16.08.c767';</script>
+<script>document.title='Peasy Pulse v16.08.c768';</script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -592,7 +592,7 @@ body:has(#laering-section[style*="display: block"]) #app > .loading{display:none
 <body>
 <div id="auth-gate" style="position:fixed;inset:0;background:#F2F7F9;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif">
   <div style="background:#fff;border:1px solid rgba(0,66,37,0.12);border-radius:14px;padding:36px 40px;box-shadow:0 8px 32px rgba(0,66,37,0.10);max-width:380px;width:90%">
-    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c767</div>
+    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c768</div>
     <div style="font-size:18px;font-weight:900;color:#004225;margin-bottom:12px">Enheten må godkjennes</div>
     <div style="font-size:13px;color:#445;line-height:1.5;margin-bottom:14px">Skriv navn og e-post og trykk «Be om tilgang». Har du hatt tilgang før, får du en lenke på e-posten din og kommer rett inn. Er du ny, får du en 6-sifret kode som du leser opp for Mike.</div>
     <input id="auth-navn" maxlength="40" placeholder="Navnet ditt" autocomplete="name" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(0,66,37,0.25);border-radius:8px;font-size:14px;margin-bottom:10px;font-family:inherit">
@@ -7102,7 +7102,7 @@ var INNST_FLAGG_SEED=[
 var INNST_SLITT_GRENSE_STD=50000, INNST_SLITT_OVER_PCT_STD=10, INNST_SLITT_OVER_EKS=150000;
 var INNST_SLITT_TILLEGG_LIK={slitt_25:20,slitt_30:31};
 /* c748 (Mike 27.11): egne rader per drivstoff. Lagres som fossefallSatser.flaggTillegg.drivstoff = { i_bruk:false, rader:[{id,navn,pct}] }.
-   Prisagenten leser dem ikke (ingen kode bruker feltet), og i_bruk settes aldri herfra. Feltene er tomme til Mike fyller dem ut.
+   c768 (Mike 2.12): prisagenten leser dem fra v20.297 når bryteren er på (innstDrivstoffBryter). Vanlig Lagre setter aldri i_bruk. Feltene er tomme til Mike fyller dem ut.
    «Tallene peker på» er fra simuleringen 27.11 på auksjonene siste 90 dager: tillegget som gir bud innen 10 % av lav for halvparten av bilene. */
 var INNST_DRIVSTOFF_SEED=[
   {id:'el',navn:'Elbil',biler:'Bare elektrisk motor',peker:'0'},
@@ -7155,18 +7155,21 @@ function innstFlaggRender(satser){
   h+='<div style="margin-top:10px;font-size:13px">Grense for slitt: <input type="number" id="innst-flagg-slitt-grense" step="1000" min="1" value="'+cfg.slittGrense+'" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;width:96px;font-size:14px"> kr i Finn-utpris</div>';
   /* c748: drivstoff, egne rader. Ikke i bruk. */
   h+='<h4 style="margin:18px 0 4px;font-size:14px">Tillegg per drivstoff <span id="innst-drivstoff-merke" style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#FCE4D2;border:1px solid #C2571A;color:#9A3C0A;font-size:11px;font-weight:700;vertical-align:middle">Ikke i bruk</span></h4>';
-  h+='<p style="color:#666;font-size:12px;margin:0 0 8px;max-width:80ch">Én rad per drivstoff, samme prinsipp som over: tillegg i prosent av Finn-utprisen oppå cellemarginen. Radene lagres, men prisagenten bruker dem ikke ennå. Tomt felt gir ikke noe tillegg.</p>';
+  h+='<p style="color:#666;font-size:12px;margin:0 0 8px;max-width:80ch">Én rad per drivstoff, samme prinsipp som over: tillegg i prosent av Finn-utprisen oppå cellemarginen. Slitte biler beholder slitt-satsen. Andre biler får det største av flaggtillegget og drivstofftillegget, aldri summen. Tomt felt gir ikke noe tillegg. Av: prisagenten bruker ikke radene, og QA-kortet viser bare hva estimatet ville blitt.</p>';
   h+='<table id="innst-drivstoff" style="border-collapse:collapse;font-variant-numeric:tabular-nums"><tr><th style="'+th+'">Drivstoff</th><th style="'+th+'">Hvilke biler</th><th style="'+th+'">Tillegg oppå cellemargin</th><th style="'+th+'">Tallene peker på</th></tr>';
   innstDrivstoffListe(satser).forEach(function(f){
     h+='<tr><td style="'+td+';font-weight:700">'+innstSatserEsc(f.navn)+'</td><td style="'+td+';color:#5E6B62">'+innstSatserEsc(f.biler)+'.</td><td style="'+td+'"><input type="number" step="0.5" min="0" max="80" data-drivstoff-id="'+innstSatserEsc(f.id)+'" value="'+(f.pct!=null?f.pct:'')+'" style="'+felt+'"> %</td><td style="'+td+';color:#5E6B62">'+innstSatserEsc(f.peker)+' %</td></tr>';
   });
   h+='</table>';
+  /* c768: egen bryter for drivstofftillegget. Bare Mikes egen enhet ser knappen (samme sjekk som bryteren for ny prising). */
+  h+='<div id="innst-drivstoff-bryter" style="display:none;margin-top:12px;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="innst-drivstoff-bryter-knapp" onclick="innstDrivstoffBryter()" style="padding:7px 14px;border-radius:6px;border:1px solid #9A3C0A;background:#fff;color:#9A3C0A;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px"></button><span id="innst-drivstoff-bryter-status" style="font-size:12px;color:#5E6B62"></span></div>';
   box.innerHTML=h;
   box.querySelectorAll('input[data-flagg-id], #innst-flagg-slitt-grense, #innst-flagg-slitt-over-pct').forEach(function(el){el.oninput=function(){innstFlaggEksempel();innstSatserSync();};});
   box.querySelectorAll('input[data-drivstoff-id]').forEach(function(el){el.oninput=function(){innstSatserSync();};});
   box.querySelector('#innst-flagg-slitt-grense').onchange=function(){innstSatserSync();innstFlaggRender((window.peasyConfig||{}).fossefallSatser);};
   innstFlaggEksempel();
   innstFlaggBryterVis();
+  innstDrivstoffBryterVis();
 }
 /* c746: overgangen til ett prinsipp. Setter 20 og 31 % og merker tabellen som tillegg. Lagres først når Mike trykker Lagre. */
 function innstFlaggTilTillegg(){
@@ -7184,6 +7187,45 @@ function innstFlaggTilTillegg(){
 window.innstFlaggTilTillegg=innstFlaggTilTillegg;
 /* c738: merket og knappen. I bruk = i_bruk med gyldig i_bruk_fra (samme som Minien). */
 function innstFlaggTidTekst(iso){var d=new Date(iso);if(!Number.isFinite(d.getTime()))return '';var p=function(n){return (n<10?'0':'')+n;};return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()+' kl. '+p(d.getHours())+':'+p(d.getMinutes());}
+/* c768 (Mike 2.12): bryteren for «Tillegg per drivstoff» (fossefallSatser.flaggTillegg.drivstoff.i_bruk). Minien setter tidspunktet. */
+function innstDrivstoffFt(){ var ft=(typeof abFlaggFt==='function')?abFlaggFt():null; return (ft&&ft.drivstoff&&typeof ft.drivstoff==='object')?ft.drivstoff:null; }
+function innstDrivstoffIBruk(){ var d=innstDrivstoffFt(); return !!(d&&d.i_bruk===true&&d.i_bruk_fra); }
+function innstDrivstoffBryterVis(){
+  var d=innstDrivstoffFt(), paa=innstDrivstoffIBruk(), m=document.getElementById('innst-drivstoff-merke');
+  if(m){
+    if(paa){m.textContent='I bruk fra '+innstFlaggTidTekst(d.i_bruk_fra);m.style.background='#E3EFE7';m.style.borderColor='#2F5E43';m.style.color='#004225';}
+    else{m.textContent=(d&&d.i_bruk_til)?'Av fra '+innstFlaggTidTekst(d.i_bruk_til):'Ikke i bruk';m.style.background='#FCE4D2';m.style.borderColor='#C2571A';m.style.color='#9A3C0A';}
+  }
+  var kn=document.getElementById('innst-drivstoff-bryter-knapp'); if(kn) kn.textContent=paa?'Slå av drivstofftillegg':'Slå på drivstofftillegg';
+  var w=document.getElementById('innst-drivstoff-bryter'); if(!w) return;
+  if(window._flaggBryterKan===undefined){
+    if(!window._drivBryterSjekker){ window._drivBryterSjekker=true;
+      fetch(PA_MINI_BASE+'/api/tilgang?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(window._flaggBryterKan===undefined) window._flaggBryterKan=!!(j&&j.kan_endre===true); var w2=document.getElementById('innst-drivstoff-bryter'); if(w2) w2.style.display=window._flaggBryterKan?'flex':'none'; }).catch(function(){}); }
+  } else w.style.display=window._flaggBryterKan?'flex':'none';
+}
+function innstDrivstoffBryter(){
+  var paa=innstDrivstoffIBruk(), st=document.getElementById('innst-drivstoff-bryter-status');
+  var tekst=paa
+    ?'Slå AV drivstofftillegget?\n\nFra nå prises biler uten tillegg per drivstoff. Biler som allerede er priset med tillegget, beholder tallene sine.'
+    :'Slå PÅ drivstofftillegget?\n\nFra nå får biler tillegg i forhandlermarginen etter prosentene som er LAGRET i tabellen. Ulagrede endringer blir ikke med: trykk Lagre først.\nSlitte biler beholder slitt-satsen. Ordna og antatt bud er urørt. Biler priset før nå beholder tallene sine.\n\nDette gjelder prisingen i produksjon.';
+  if(!confirm(tekst)) return;
+  if(st){st.textContent='Lagrer via Minien...';st.style.color='#666';}
+  fetch(PA_MINI_BASE+'/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({_drivstoffBryter:{i_bruk:!paa}})})
+    .then(function(r){return r.json().catch(function(){return {error:'HTTP '+r.status};});})
+    .then(function(res){
+      if(res&&res.ok&&res.flaggTillegg){
+        var cfg=window.peasyConfig||(window.peasyConfig={}); if(!cfg.fossefallSatser||typeof cfg.fossefallSatser!=='object') cfg.fossefallSatser={};
+        var ft=cfg.fossefallSatser.flaggTillegg||(cfg.fossefallSatser.flaggTillegg={});
+        if(res.flaggTillegg.drivstoff!==undefined) ft.drivstoff=res.flaggTillegg.drivstoff;
+        innstDrivstoffBryterVis();
+        if(st){st.textContent=(innstDrivstoffIBruk()?'Drivstofftillegget er PÅ.':'Drivstofftillegget er AV.')+' Prisagenten leser det innen få minutter.';st.style.color='#2E7D32';}
+      } else {
+        var e=res&&res.error, msg=e==='bare_eier'||e==='forbidden'?'Bare Mikes egen enhet kan slå bryteren':e==='drivstofftabell_ikke_lagret'?'Fyll inn og lagre tabellen først':e==='ny_prising_er_av'?'Ny prising med flagg må være på først':e==='opptatt'?'Minien lagrer noe annet, prøv igjen':(e||'ukjent');
+        if(st){st.textContent='Feil: '+msg;st.style.color='#C62828';}
+      }
+    })
+    .catch(function(err){ if(st){st.textContent='Feil: '+err.message;st.style.color='#C62828';} });
+}
 function innstFlaggBryterVis(){
   var ft=(typeof abFlaggFt==='function')?abFlaggFt():null, paa=(typeof abFlaggIBruk==='function')?abFlaggIBruk():false;
   var m=document.getElementById('innst-flagg-merke');
@@ -7255,7 +7297,9 @@ function innstFlaggLes(cur){
   /* c748: drivstoffradene lagres, men er ikke i bruk. i_bruk settes aldri herfra (beholdes som lagret, ellers false). */
   var dinn=document.querySelectorAll('input[data-drivstoff-id]');
   if(dinn.length){ var dv={}; dinn.forEach(function(el){var v=String(el.value||'').replace(',','.').trim(),n=Number(v);dv[el.getAttribute('data-drivstoff-id')]=(v!==''&&Number.isFinite(n)&&n>0&&n<=80)?Math.round(n*10)/10:null;});
-    ut.drivstoff={i_bruk:!!(g.drivstoff&&g.drivstoff.i_bruk===true),rader:INNST_DRIVSTOFF_SEED.map(function(f){return {id:f.id,navn:f.navn,pct:dv[f.id]!==undefined?dv[f.id]:null};})}; }
+    ut.drivstoff={i_bruk:!!(g.drivstoff&&g.drivstoff.i_bruk===true),rader:INNST_DRIVSTOFF_SEED.map(function(f){return {id:f.id,navn:f.navn,pct:dv[f.id]!==undefined?dv[f.id]:null};})};
+    /* c768: bryterfeltene følger med som de ligger lagret. Minien bruker uansett sine egne (vanlig Lagre kan ikke slå bryteren). */
+    ['i_bruk_fra','i_bruk_til','tidligere'].forEach(function(kk){ if(g.drivstoff&&g.drivstoff[kk]!==undefined) ut.drivstoff[kk]=g.drivstoff[kk]; }); }
   else if(g.drivstoff!==undefined) ut.drivstoff=g.drivstoff;
   var ge=document.getElementById('innst-flagg-slitt-grense'), pe=document.getElementById('innst-flagg-slitt-over-pct');
   var gn=ge?Number(String(ge.value||'').replace(/\s/g,'').replace(',','.')):NaN;
@@ -9964,7 +10008,7 @@ window.addEventListener('load',function(){updatePulseStatus();updateSosialStatus
 setInterval(updatePulseStatus,60000);
 setInterval(function(){try{updateSosialStatus();}catch(e){}},60000);
 </script>
-<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c767</div>
+<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c768</div>
 <script>
 setInterval(function(){try{updatePulseStatus();}catch(e){}},30000);
 </script>
@@ -14385,7 +14429,7 @@ setTimeout(tick,1500);setInterval(tick,5000);
 <!-- c762 (Mike 02.12): lenken i «Solgt på auksjon» er https://biladministrasjon.no/cars/{id}. -->
 <!-- c764 (Mike 02.12): når «Få tvillinger – pris manuelt» låser Send, forhåndsutfylles Finn-pris med agent.mid_anker (fossefall-topp). Godkjenn lagrer via /qa/anker og kjører samme Send i ett klikk. Ingen autosend. -->
 <!-- c763 (Mike 02.12): «Solgt på auksjon» har kolonnen «Takst» med ikon (✓ normal, ▲ dårligere enn normalt gitt alder og km, ? ukjent) fra Mini v20.292 (takstutdrag-funn). Bare visning. -->
-<script src="auto-tab.js?v=c764"></script>
+<script src="auto-tab.js?v=c768"></script>
 <!-- c736 (Mike 24.11): QA-kortet viser én linje «Ny prising (ikke i bruk)» når Minien har regnet skyggen (b.flagg_skygge): hva Lav–høy ville blitt med flagg og alt annet som A. Bare visning. -->
 <!-- c733 (Mike 23.11): Innstillinger → Fossefall-satser: ny tabell «Tillegg i forhandlermargin per flagg» (slitte biler, nyere biler, premium). Lagres som fossefallSatser.flaggTillegg. Merket «Ikke i bruk ennå»: prisagenten leser den ikke. -->
 <!-- c732 (Mike 23.11): manuell pris (Sett Finn-pris eller Antatt bud) løfter også km-sperren på Send. -->
