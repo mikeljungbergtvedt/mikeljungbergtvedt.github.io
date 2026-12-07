@@ -2,7 +2,7 @@
  * Henter GET /gb-ml?regnr= fra Mini (gb-ml-route.js). Første kall starter henting på Mini; fanen poller til resultatet er klart.
  * Gammel GB-utpris (/gb-utpris) vises uendret under «Gammel GB-utpris». */
 (function () {
-  var WEBHOOK_URL = 'https://mike-sin-mac-mini.tail3fb404.ts.net:8443/trigger-eval';
+  var WEBHOOK_URL = PA_MINI_BASE + '/trigger-eval';
   var TOKEN = '';
   var POLL_MS = 8000, MAX_POLLS = 110; // ~15 min
   var seq = 0;

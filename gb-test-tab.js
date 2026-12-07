@@ -3,7 +3,7 @@
  * Henter bil + tvillinger + agentens FSD/BM/mid (ingen Grok), viser prompten i et redigerbart felt, og kjører den mot Grok først når du trykker.
  * Skriver ikke ERP, agentfiler, _state eller kunder. Sender ikke. */
 (function () {
-  var BASE = (typeof PA_MINI_BASE !== 'undefined' && PA_MINI_BASE) || 'https://mike-sin-mac-mini.tail3fb404.ts.net:8443';
+  var BASE = PA_MINI_BASE;
   var seq = 0;
 
   function fmt(n) { if (n == null || n === '' || !isFinite(Number(n))) return '–'; return Math.round(Number(n)).toLocaleString('nb-NO'); }
