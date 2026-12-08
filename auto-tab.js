@@ -871,7 +871,10 @@
     if (!kt || !kt.type) { if (sp) sp.remove(); return; }
     if (!sp) { sp = document.createElement('span'); sp.className = 'au-kjt'; km.parentNode.insertBefore(sp, km.nextSibling); }
     var h = ' · <b style="color:' + (kt.type === 'Varebil' ? '#8A4B00' : '#004225') + '">' + esc(kt.type) + (kt.kode ? ' (' + esc(kt.kode) + ')' : '') + '</b>';
-    if (sp.getAttribute('data-sig') !== h) { sp.innerHTML = h; sp.setAttribute('data-sig', h); sp.title = 'Kjøretøygruppe fra ' + (kt.kilde || ''); }
+    /* c771 (Mike 8.12: «kan vi få opp antall seter i qa kort»): antall seter fra Vegvesen (b.seter fra auto-score). Uten tall vises ingenting. */
+    var seter = Number(b.seter) > 0 ? Math.round(Number(b.seter)) : 0;
+    if (seter) h += ' · <b style="color:#004225">' + seter + ' seter</b>';
+    if (sp.getAttribute('data-sig') !== h) { sp.innerHTML = h; sp.setAttribute('data-sig', h); sp.title = 'Kjøretøygruppe fra ' + (kt.kilde || '') + (seter ? ' · seter fra Vegvesen' : ''); }
   }
   /* c683 (Mike 03.11): tidligere saker med samme regnr. Liste 1–4 = grå info (ingen Avvis). Etter liste 4, vært på auksjon
      eller henting bestilt men ikke gjennomført = rød ALARM (Avvis kun her). Gammelt dataformat: bare duplikat.aktiv. */
