@@ -1,5 +1,7 @@
 /* Peasy Pulse — Auto-fane (skygge). Leser auto-score.json (Mini: auto-score.js). Sender ingenting. */
 (function () {
+  // c773 (Mike 09.12): er kundens Finn-annonse en auksjonsannonse (Retrade, «Auksjon: …»), står det på kortet: «Auksjonsannonse på Finn … Auksjon, gir ikke tak på Finn-prisen».
+  //       Minien (v20.332) merker annonsen med egen_annonse.auksjon og setter da ikke noe 0,95-tak. Uten merket er kortet som før.
   // c572: skjul gamle auto-tellere («populert», «Kokker») og bytt IDENT/COMPS med tvillingene FSD og Benchmark brukte (Mike 13.10).
   // c720 (Mike 18.11): CSS-en (qa572-css) ligger nå i <head> i peasy-pulse.html, så den gjelder fra første tegning av QA-kortet.
   // c686 (05.11): merke, modell og årsmodell først i QA-kortets header, før FSD/Bench.
@@ -629,7 +631,8 @@
     var ea = ag.egen_annonse, u = ea && /^https:\/\/www\.finn\.no\//.test(String(ea.lenke || '')) ? String(ea.lenke) : null;
     var lenke = u ? ' · <a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#1565C0;font-weight:700">Åpne annonsen</a>' : '';
     if (ea && ea.aktiv) return '<div class="au-egen-annonse-topp" style="margin:6px 0 8px;padding:7px 10px;background:#F4F8FD;border:1px solid #BBD3EE;border-radius:6px;font-size:12px;line-height:1.45;color:#1F3A5F">' +
-      '<b>Annonsert på Finn:</b> ' + (ea.pris ? auKr(ea.pris) + ' kr' : 'pris ukjent') + (ea.dager != null ? ' · ' + esc(String(ea.dager)) + ' dager' : '') + lenke +
+      '<b>' + (ea.auksjon ? 'Auksjonsannonse på Finn:' : 'Annonsert på Finn:') + '</b> ' + (ea.pris ? auKr(ea.pris) + ' kr' : 'pris ukjent') + (ea.dager != null ? ' · ' + esc(String(ea.dager)) + ' dager' : '') + lenke +
+      (ea.auksjon ? ' · <span class="au-egen-auksjon" style="color:#8A6D10;font-weight:700">Auksjon, gir ikke tak på Finn-prisen</span>' : '') + /* c773 */
       (ag.origin95_tak ? ' · <span class="au-egen-tak">Høyeste Finn-pris: <b>' + auKr(ag.origin95_tak) + '</b> (0,95 × annonsen)</span>' : '') + '</div>';
     if (!ea || ea.feilet) return '<div class="au-egen-annonse-topp" style="margin:6px 0 8px;padding:7px 10px;background:#FDF3F2;border:1px solid #E8B4AE;border-radius:6px;font-size:12px;line-height:1.45;color:#7A231B">' +
       '<b>Finn-sjekk feilet:</b> ' + esc((ea && ea.grunn) || 'ingen data') + lenke + '</div>';
@@ -682,7 +685,8 @@
     if (ea && ea.aktiv) {
       var tak = ag.mid_kilde === 'merged+origin95';
       var o95m = ag.pris_kilde && ag.pris_kilde.origin95 && ag.pris_kilde.origin95.fra > ag.mid_pris ? ag.pris_kilde.origin95 : null; /* c730 */
-      eh = '<b>Annonsert på Finn:</b> ' + (ea.pris ? auKr(ea.pris) + ' kr' : 'pris ukjent') + (ea.dager != null ? ' · ' + ea.dager + ' dager' : '') + lenkeH(ea.lenke) +
+      eh = '<b>' + (ea.auksjon ? 'Auksjonsannonse på Finn:' : 'Annonsert på Finn:') + '</b> ' + (ea.pris ? auKr(ea.pris) + ' kr' : 'pris ukjent') + (ea.dager != null ? ' · ' + ea.dager + ' dager' : '') + lenkeH(ea.lenke) +
+        (ea.auksjon ? ' · <span class="au-egen-auksjon" style="color:#8A6D10;font-weight:700">Auksjon, gir ikke tak på Finn-prisen</span>' : '') + /* c773 */
         (ag.origin95_tak ? ' · <span class="au-egen-tak">Høyeste Finn-pris: <b>' + auKr(ag.origin95_tak) + '</b></span>' : '') +
         (o95m ? '<div class="au-egen-kappet" style="margin-top:2px;color:#8A6D10">Innskrevet pris ' + auKr(o95m.fra) + ' er kappet til ' + auKr(ag.mid_pris) + ' (0,95 × kundens annonse).</div>' : '') +
         (tak ? '<div style="margin-top:2px;color:#8A6D10">Mid er kappet til 0,95 × denne prisen (' + auKr(ag.mid_pris) + '). Prisen kommer fra ' + esc(ea.kilde || 'car.info') + '. Sjekk at den faktisk står på Finn.</div>' : '');
