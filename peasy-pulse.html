@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#004225">
 <meta name="color-scheme" content="light">
-<title>Peasy Pulse v16.08.c776</title>
+<title>Peasy Pulse v16.08.c777</title>
 <meta http-equiv="Cache-Control" content="public, max-age=86400">
 <style>
 html,body{background:#F2F7F9;color:#004225;min-height:100%;margin:0}
@@ -50,9 +50,10 @@ window.paEnhet=paEnhet;
 <!-- c773 (Mike 09.12): QA-kortet sier fra når kundens Finn-annonse er en auksjonsannonse (auto-tab.js). Den gir ikke tak på Finn-prisen (Minien v20.332). -->
 <!-- c772 (Mike 8.12, GDPR): datafilene hentes fra Minien bak innloggingen (GET /data/<fil>), ikke fra Pages. Fila på Pages brukes bare så lenge den ligger der, deretter sist hentede kopi på enheten. -->
 <script src="pulse-data.js?v=c772"></script>
+<!-- c777 (Mike 14.12): annonsekost leses dag for dag: days[dato].meta og .google (NOK). «sources» og ukjente toppfelt avviser ikke lenger fila (en Meta-feil kl. 06:15 ga 0 kr overalt). Dager der Meta eller Google mangler telles som mangler og merkes. Returnerte-tabellen i Ukesrapport viser retur-dato = bud avvist (som tellingen), ikke bare «Returnert på». -->
 <!-- c776 (Mike 11.12, RJ83776): «Antatt bud» på QA-kortet godtar bud under 5 000 kr (feltet og «Regn fra bud»). Før stoppet kortet stille ved bud under 5 000. -->
 <!-- c775 (Mike 10.12): Salg 30d-skygge i en uke (til 17.12). QA-kortet får pillen «Salg 30d · pris» ved FSD/Bench/Merged og linjen «Estimat med Salg 30d: lav–høy» (auto-tab.js). Bare visning. Ingen endring i prislogikk, ERP eller Send. -->
-<script>document.title='Peasy Pulse v16.08.c776';</script>
+<script>document.title='Peasy Pulse v16.08.c777';</script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -599,7 +600,7 @@ body:has(#laering-section[style*="display: block"]) #app > .loading{display:none
 <body>
 <div id="auth-gate" style="position:fixed;inset:0;background:#F2F7F9;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif">
   <div style="background:#fff;border:1px solid rgba(0,66,37,0.12);border-radius:14px;padding:36px 40px;box-shadow:0 8px 32px rgba(0,66,37,0.10);max-width:380px;width:90%">
-    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c776</div>
+    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c777</div>
     <div style="font-size:18px;font-weight:900;color:#004225;margin-bottom:12px">Enheten må godkjennes</div>
     <div style="font-size:13px;color:#445;line-height:1.5;margin-bottom:14px">Skriv navn og e-post og trykk «Be om tilgang». Har du hatt tilgang før, får du en lenke på e-posten din og kommer rett inn. Er du ny, får du en 6-sifret kode som du leser opp for Mike.</div>
     <input id="auth-navn" maxlength="40" placeholder="Navnet ditt" autocomplete="name" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(0,66,37,0.25);border-radius:8px;font-size:14px;margin-bottom:10px;font-family:inherit">
@@ -905,7 +906,7 @@ window.MARK_V16_04 = (function(){
   function dailySpendNow(){
     // c476: snitt faktisk kost siste 7 dager (Meta + Google) når ads-spend.json finnes.
     if(typeof adsSpendKomplett === 'function' && adsSpendKomplett()){
-      var ds = window.adsSpend.days, ks = Object.keys(ds).sort().slice(-7), sum = 0;
+      var ds = window.adsSpend.days, ks = Object.keys(ds).sort().filter(function(k){ return adsDagOk(ds[k]); }).slice(-7), sum = 0;
       ks.forEach(function(k){ sum += (Number(ds[k].meta)||0) + (Number(ds[k].google)||0); });
       if(ks.length){ window._dailySpendTxt = 'faktisk Meta + Google, snitt siste '+ks.length+' dager'; return Math.round(sum / ks.length); }
     }
@@ -4418,7 +4419,7 @@ function renderKanalTabell(rows,vindu){
   var K={meta:{n:'Meta',l:0,b:0,s:0,r:0,kost:0},google:{n:'Google',l:0,b:0,s:0,r:0,kost:0},direkte:{n:'Direkte / organisk',l:0,b:0,s:0,r:0,kost:null}};
   rows.slice(1).forEach(function(r){if(!r[1]||srcKey(r)!=='peasy')return;var d=parseDate(r[14]);if(!d||d<fra||d>til)return;var k=K[kanalAvRad(r)];k.l++;if(parseDate(r[15])||parseDate(r[16]))k.b++;if(parseDate(r[18]))k.s++;if(parseDate(r[21]))k.r++;});
   var ok=adsSpendKomplett(),mangler=0,dager=0;
-  if(ok){var D=window.adsSpend.days;for(var d=new Date(fra);d<=til;d.setDate(d.getDate()+1)){dager++;var a=D[adsDayKey(d)];if(!a){mangler++;continue;}K.meta.kost+=Number(a.meta)||0;K.google.kost+=Number(a.google)||0;}}
+  if(ok){var D=window.adsSpend.days;for(var d=new Date(fra);d<=til;d.setDate(d.getDate()+1)){dager++;var a=D[adsDayKey(d)];if(!adsDagOk(a))mangler++;if(!a)continue;K.meta.kost+=Number(a.meta)||0;K.google.kost+=Number(a.google)||0;}}
   else{K.meta.kost=null;K.google.kost=null;}
   function kr(x){return x==null?'–':Math.round(x).toLocaleString('nb-NO')+' kr';}
   function per(kost,n){return (kost==null||!n)?'–':kr(kost/n);}
@@ -4442,7 +4443,7 @@ function mkAds(fra,til){
   /* faktisk Meta/Google per dag i [fra,til]. null når ads-spend.json mangler. */
   if(typeof adsSpendKomplett!=='function'||!adsSpendKomplett())return null;
   var D=window.adsSpend.days,m=0,g=0,dager=0,mangler=0;
-  for(var d=new Date(fra);d<=til;d.setDate(d.getDate()+1)){dager++;var a=D[adsDayKey(d)];if(!a){mangler++;continue;}m+=Number(a.meta)||0;g+=Number(a.google)||0;}
+  for(var d=new Date(fra);d<=til;d.setDate(d.getDate()+1)){dager++;var a=D[adsDayKey(d)];if(!adsDagOk(a))mangler++;if(!a)continue;m+=Number(a.meta)||0;g+=Number(a.google)||0;}
   return {meta:m,google:g,sum:m+g,dager:dager,mangler:mangler};
 }
 function mkPeasyLeads(rows,fra,til){
@@ -4659,13 +4660,15 @@ var _loadConfigBase=loadConfig;loadConfig=function(){return Promise.all([_loadCo
 function beregneSpendBudsjett(fraDate,tilDate){var sum=0;(peasyConfig.marketingPerioder||[]).forEach(function(p){var pFra=new Date(p.fra);var pTil=p.til?new Date(p.til):new Date();var overlapFra=fraDate>pFra?fraDate:pFra;var overlapTil=tilDate<pTil?tilDate:pTil;if(overlapTil>overlapFra){var dager=Math.ceil((overlapTil-overlapFra)/86400000);sum+=dager*p.krPerDag;}});return sum;}
 // c475/c513: faktisk kost fra ads-spend.json (Meta api + Google sheet). Dager uten tall (f.eks. i dag) = 0, ikke budsjett.
 function adsDayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function adsSpendKomplett(){var a=window.adsSpend;return !!(a&&a.days&&a.sources&&a.sources.meta==='api'&&a.sources.google==='sheet');}
+function adsSpendKomplett(){var a=window.adsSpend;return !!(a&&a.days&&typeof a.days==='object');}
+/* c777: en dag er komplett bare når både Meta og Google er tall (days[dato].meta / .google, NOK). */
+function adsDagOk(a){return !!a&&typeof a.meta==='number'&&isFinite(a.meta)&&typeof a.google==='number'&&isFinite(a.google);}
 function budsjettForDag(d){var v=0;(peasyConfig.marketingPerioder||[]).forEach(function(p){var f=new Date(p.fra);f.setHours(0,0,0,0);var t=p.til?new Date(p.til):null;if(t)t.setHours(23,59,59,999);if(d>=f&&(!t||d<=t))v=Number(p.krPerDag)||0;});return v;}
 function beregneSpend(fraDate,tilDate){
   /* c513: bare faktisk forbruk (Marked-kilden ads-spend.json). Ingen budsjett-reserve; dager uten tall = 0 og merkes. */
   if(!adsSpendKomplett()){window._spendKilde={faktisk:0,estimert:null};return 0;}
   var days=window.adsSpend.days,sum=0,fakt=0,est=0,d=new Date(fraDate);d.setHours(0,0,0,0);
-  while(d<=tilDate){var a=days[adsDayKey(d)];if(a){sum+=(Number(a.meta)||0)+(Number(a.google)||0);fakt++;}else{est++;}d.setDate(d.getDate()+1);}
+  while(d<=tilDate){var a=days[adsDayKey(d)];if(a)sum+=(Number(a.meta)||0)+(Number(a.google)||0);if(adsDagOk(a)){fakt++;}else{est++;}d.setDate(d.getDate()+1);}
   window._spendKilde={faktisk:fakt,estimert:est};return Math.round(sum);
 }
 function spendKildeTekst(){var k=window._spendKilde;if(!k||k.estimert===null)return 'faktisk forbruk mangler';return k.estimert?('faktisk Meta + Google · '+k.estimert+' d mangler'):'faktisk Meta + Google';}
@@ -5968,7 +5971,7 @@ function renderUkesrapport(){
     var solgt=allCars.filter(function(row){return inRange(pdOps(bokSalg(row)),r);});
     var ret=allCars.filter(function(row){return inRange(pdOps(bokRetur(row)),r);});
     var avvist=allCars.filter(function(row){var d=pdB(fB(row,'_avv',row[13]));return inRange(d,r)&&String(fB(row,'_status',row[12])||'').toLowerCase().includes('avvist by customer');});
-    var feeFromT=function(t){if(!t)return null;if(t<=35000)return 5900;if(t<=75000)return 8900;if(t<=150000)return 9900;return 11900;};var enrich=function(row){var dLow=parseDLow(row[3]);var dHi=null;var ar=String(row[3]||'').replace(/[\s\u00a0]/g,'').split('-');if(ar.length>1)dHi=parseInt(ar[1])||null;var e=row[4]?parseInt(String(row[4]).replace(/[\s\u00a0]/g,''))||null:null;var t=row[19]?parseInt(String(row[19]).replace(/[\s\u00a0]/g,''))||null:null;var fee=row[20]?parseInt(String(row[20]).replace(/[\s\u00a0]/g,''))||0:feeFromT(e||t);var gap=(e&&dLow)?((e-dLow)/dLow*100):null;var lbl=[row[6]||'',row[7]||'',row[8]||''].filter(Boolean).join(' ');var km=row[22]?parseInt(row[22])||null:null;return {regnr:row[1],label:lbl,dLow:dLow,dHi:dHi,e:e,t:t,fee:fee,gap:gap,km:km,sDate:row[18]||null,vDate:row[21]||null,evalDate:row[13]||null,avgift:row[20]?parseInt(String(row[20]).replace(/[\s\u00a0]/g,''))||0:0,internnr:row[0],kilde:row[11]};};
+    var feeFromT=function(t){if(!t)return null;if(t<=35000)return 5900;if(t<=75000)return 8900;if(t<=150000)return 9900;return 11900;};var enrich=function(row){var dLow=parseDLow(row[3]);var dHi=null;var ar=String(row[3]||'').replace(/[\s\u00a0]/g,'').split('-');if(ar.length>1)dHi=parseInt(ar[1])||null;var e=row[4]?parseInt(String(row[4]).replace(/[\s\u00a0]/g,''))||null:null;var t=row[19]?parseInt(String(row[19]).replace(/[\s\u00a0]/g,''))||null:null;var fee=row[20]?parseInt(String(row[20]).replace(/[\s\u00a0]/g,''))||0:feeFromT(e||t);var gap=(e&&dLow)?((e-dLow)/dLow*100):null;var lbl=[row[6]||'',row[7]||'',row[8]||''].filter(Boolean).join(' ');var km=row[22]?parseInt(row[22])||null:null;return {regnr:row[1],label:lbl,dLow:dLow,dHi:dHi,e:e,t:t,fee:fee,gap:gap,km:km,sDate:row[18]||null,vDate:bokRetur(row)||row[21]||null,evalDate:row[13]||null,avgift:row[20]?parseInt(String(row[20]).replace(/[\s\u00a0]/g,''))||0:0,internnr:row[0],kilde:row[11]};};
     var solgtBiler=solgt.map(enrich);
     var retBiler=ret.map(enrich);
     var avvistBiler=avvist.map(enrich);
@@ -6203,6 +6206,7 @@ function renderUkesrapport(){
     econEl.innerHTML=econ.map(function(c){return '<div style="background:#fff;border:'+(c.bold?'2px solid '+c.col:'1px solid rgba(0,66,37,0.08)')+';border-radius:12px;padding:14px 12px;box-shadow:0 2px 12px rgba(0,66,37,0.05)"><div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#667A72;margin-bottom:8px">'+c.label+'</div><div style="font-size:20px;font-weight:900;line-height:1;color:'+c.col+'">'+c.val+'</div>'+(c.sub?'<div style="font-size:10px;color:#aaa;margin-top:8px">'+c.sub+'</div>':'')+'</div>';}).join('');
   }
   var fmtKm=function(n){return n!=null?n.toLocaleString('nb-NO')+' km':'-';};
+  var ukeTid=function(s){if(!s)return 0;var t=String(s).trim().slice(0,10);var p=t.split('.');if(p.length===3)return new Date(+p[2],+p[1]-1,+p[0]).getTime()||0;return new Date(t).getTime()||0;};
   var fmtUkeDate=function(s){if(!s)return '-';var d=String(s).slice(0,10);if(d.indexOf('-')>=0)return d.split('-').reverse().join('.');return d;};
   var solgtTbl=document.getElementById('uke-solgt-tbody'),solgtBadge=document.getElementById('uke-solgt-badge');
   if(solgtBadge)solgtBadge.textContent=cur.solgt+' biler';
@@ -6244,7 +6248,7 @@ function renderUkesrapport(){
   if(retBadge)retBadge.textContent=cur.ret+' biler';
   if(retTbl){
     if(cur.retBiler.length===0)retTbl.innerHTML='<tr><td colspan="10" style="padding:14px;text-align:center;color:var(--muted);font-style:italic">Ingen returneringer i uka</td></tr>';
-    else{var sortedR=cur.retBiler.slice().sort(function(a,b){return(new Date(b.vDate||0))-(new Date(a.vDate||0));});retTbl.innerHTML=sortedR.map(function(c){return srcTrOpen(c)+srcTd(c)+'<td><span class="regnr">'+c.regnr+'</span></td><td style="font-size:11px">'+(c.label||'-')+'</td><td style="font-size:11px">'+fmtKm(c.km)+'</td><td>'+fmtKr(c.dLow)+'</td><td>'+fmtKr(c.e)+'</td><td style="color:#C62828;font-weight:700">'+fmtPct(c.gap)+'</td><td style="color:#C62828;font-weight:700">-'+((window.peasyConfig&&window.peasyConfig.returKost)||2500).toLocaleString('nb-NO')+' kr</td><td style="color:var(--muted);font-size:11px">'+fmtUkeDate(c.vDate)+'</td></tr>';}).join('');}
+    else{var sortedR=cur.retBiler.slice().sort(function(a,b){return ukeTid(b.vDate)-ukeTid(a.vDate);});retTbl.innerHTML=sortedR.map(function(c){return srcTrOpen(c)+srcTd(c)+'<td><span class="regnr">'+c.regnr+'</span></td><td style="font-size:11px">'+(c.label||'-')+'</td><td style="font-size:11px">'+fmtKm(c.km)+'</td><td>'+fmtKr(c.dLow)+'</td><td>'+fmtKr(c.e)+'</td><td style="color:#C62828;font-weight:700">'+fmtPct(c.gap)+'</td><td style="color:#C62828;font-weight:700">-'+((window.peasyConfig&&window.peasyConfig.returKost)||2500).toLocaleString('nb-NO')+' kr</td><td style="color:var(--muted);font-size:11px">'+fmtUkeDate(c.vDate)+'</td></tr>';}).join('');}
   }
   var brEl=document.getElementById('uke-brackets');
   if(brEl){
@@ -10018,7 +10022,7 @@ window.addEventListener('load',function(){updatePulseStatus();updateSosialStatus
 setInterval(updatePulseStatus,60000);
 setInterval(function(){try{updateSosialStatus();}catch(e){}},60000);
 </script>
-<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c776</div>
+<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c777</div>
 <script>
 setInterval(function(){try{updatePulseStatus();}catch(e){}},30000);
 </script>
@@ -14439,7 +14443,7 @@ setTimeout(tick,1500);setInterval(tick,5000);
 <!-- c762 (Mike 02.12): lenken i «Solgt på auksjon» er https://biladministrasjon.no/cars/{id}. -->
 <!-- c764 (Mike 02.12): når «Få tvillinger – pris manuelt» låser Send, forhåndsutfylles Finn-pris med agent.mid_anker (fossefall-topp). Godkjenn lagrer via /qa/anker og kjører samme Send i ett klikk. Ingen autosend. -->
 <!-- c763 (Mike 02.12): «Solgt på auksjon» har kolonnen «Takst» med ikon (✓ normal, ▲ dårligere enn normalt gitt alder og km, ? ukjent) fra Mini v20.292 (takstutdrag-funn). Bare visning. -->
-<script src="auto-tab.js?v=c776"></script>
+<script src="auto-tab.js?v=c777"></script>
 <!-- c736 (Mike 24.11): QA-kortet viser én linje «Ny prising (ikke i bruk)» når Minien har regnet skyggen (b.flagg_skygge): hva Lav–høy ville blitt med flagg og alt annet som A. Bare visning. -->
 <!-- c733 (Mike 23.11): Innstillinger → Fossefall-satser: ny tabell «Tillegg i forhandlermargin per flagg» (slitte biler, nyere biler, premium). Lagres som fossefallSatser.flaggTillegg. Merket «Ikke i bruk ennå»: prisagenten leser den ikke. -->
 <!-- c732 (Mike 23.11): manuell pris (Sett Finn-pris eller Antatt bud) løfter også km-sperren på Send. -->
