@@ -1,5 +1,8 @@
 /* Peasy Pulse — Auto-fane (skygge). Leser auto-score.json (Mini: auto-score.js). Sender ingenting. */
 (function () {
+  // c779 (Mike 14.12: ja til rangerte tvillinger): «Solgt på auksjon» viser den nye lista fra Minien (v20.341, a.andre): «Annet karosseri» og «Avviker»
+  //   med hva som avviker og hva som er ukjent per rad, rangnummer, «N mnd» på salg eldre enn 90 dager, og hva medianen bygger på
+  //   (like, like + annet karosseri, eller like og nære). Vinduet (90, 180 eller 365 dager) står i overskriften. Uten a.andre er kortet som før. Bare visning.
   // c774 (Mike 10.12): 0,95-taket fra kundens egen Finn-annonse heter «Tak (0,95 × annonse)» i stedet for «Høyeste Finn-pris», og linjen under sier «Mid er kappet til 0,95 × annonseprisen (annonse → tak)». Bare visning.
   // c773 (Mike 09.12): er kundens Finn-annonse en auksjonsannonse (Retrade, «Auksjon: …»), står det på kortet: «Auksjonsannonse på Finn … Auksjon, gir ikke tak på Finn-prisen».
   //       Minien (v20.332) merker annonsen med egen_annonse.auksjon og setter da ikke noe 0,95-tak. Uten merket er kortet som før.
@@ -465,13 +468,14 @@
   function auAuksjonHtml(b, ag) {
     var a = b && b.auksjon; if (!a || typeof a !== 'object') return '';
     var like = Array.isArray(a.like) ? a.like : [], naere = Array.isArray(a.naere) ? a.naere : [], nL = Number(a.n_like) || 0, nN = Number(a.n_naere) || 0;
+    var ny = Array.isArray(a.andre), andre = ny ? a.andre : [], nA = Number(a.n_andre) || 0; /* c779: v20.341 */
     var BLA = '#1f5fbf', td = 'padding:3px 6px;border-top:1px solid #EEF1EE;white-space:nowrap;vertical-align:top';
     var mnd = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
     var dato = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + '. ' + mnd[Number(m[2]) - 1] : '–'; };
     var h = '<div class="au-auksjon" style="margin-top:12px;padding-top:10px;border-top:1px solid #DCE1D9;min-width:0">';
     h += '<div style="display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:4px"><span style="font-size:11px;font-weight:800;letter-spacing:.4px;color:' + BLA + '">SOLGT PÅ AUKSJON</span>' +
-      '<span style="font-size:11px;color:#5E6B62">' + (nL || nN ? nL + ' like' + (nN ? ' · ' + nN + ' nære' : '') : 'ingen like') + ' · siste ' + (Number(a.dager) || 90) + ' dager' + (a.modell ? ' · ' + esc(a.modell) : '') + '</span></div>';
-    if (!like.length && !naere.length) {
+      '<span style="font-size:11px;color:#5E6B62">' + (nL || nN ? nL + ' like' + (nN ? ' · ' + nN + ' nære' : '') : 'ingen like') + (nA ? ' · ' + nA + ' andre' : '') + ' · siste ' + (Number(a.dager) || 90) + ' dager' + (a.modell ? ' · ' + esc(a.modell) : '') + '</span></div>';
+    if (!like.length && !naere.length && !andre.length) {
       h += '<div style="font-size:12.5px;color:#5E6B62">' + esc(a.grunn ? a.grunn.charAt(0).toUpperCase() + a.grunn.slice(1) + '.' : 'Ingen like biler solgt i perioden.') + '</div></div>';
       return h;
     }
@@ -496,7 +500,10 @@
     };
     var datoLenke = function (r) {
       var t = dato(r.dato), u = aukErpHref(r);
-      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t);
+      /* c779: rangnummer foran og «N mnd» bak når salget er eldre enn 90 dager */
+      var foran = r.rang != null ? '<span class="au-auk-rang" style="color:#9AA39C;font-size:10px;margin-right:5px">' + esc(r.rang) + '</span>' : '';
+      var bak = r.mnd ? ' <span class="au-auk-eldre" title="Solgt for ' + esc(r.mnd) + ' måneder siden" style="color:#8A6D10;font-size:10px;font-weight:700">' + esc(r.mnd) + ' mnd</span>' : '';
+      return foran + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#004225">' + esc(t) + '</a>' : esc(t)) + bak;
     };
     /* c763 (Mike 02.12: «tabell må vise ikon på om takst er normal eller dårligere enn normalt gitt alder og km»): ikon per rad fra r.takst
        (Mini v20.292, auksjon-takst.js: funn fra takstutdrag-jobben, kostnad høy/middels/lav). normal = grønn hake, dårligere = rød trekant, ukjent = grå «?» (aldri gjetting). Tooltip sier hvorfor. Bare visning. */
@@ -512,24 +519,39 @@
       }
       return '<span class="au-takst" data-niva="' + esc(niva || 'ukjent') + '" title="' + esc(tips) + '" aria-label="' + esc(tips) + '" style="display:inline-block;min-width:18px;text-align:center;border-radius:99px;padding:0 5px;font-size:11px;font-weight:800;line-height:17px;cursor:help;color:' + farge + ';background:' + bak + '">' + tegn + '</span>';
     };
-    var rad = function (r, lik) {
+    /* c779: merkelapp per rad. Lik og Nær som før. Fra «andre»: «Annet karosseri» (alt annet likt) eller «Avviker». Under står hva som avviker og hva som er ukjent. */
+    var hvaT = function (r) {
+      var av = Array.isArray(r.avviker) ? r.avviker : [], uk = Array.isArray(r.ukjent) ? r.ukjent : [];
+      var t = (av.length ? 'avviker: ' + av.join(', ') : '') + (av.length && uk.length ? ' · ' : '') + (uk.length ? 'ukjent: ' + uk.join(', ') : '');
+      return t ? '<div class="au-auk-hva" style="font-size:9.5px;color:#7b857f;margin-top:1px;white-space:normal;max-width:150px">' + esc(t) + '</div>' : '';
+    };
+    var lapp = function (r, type) {
+      var tekst = type === 'lik' ? 'Lik' : type === 'naer' ? 'Nær' : r.annet_karosseri ? 'Annet karosseri' : 'Avviker';
+      var farge = type === 'lik' ? '#DCE8FB;color:#174a96' : type === 'andre' && r.annet_karosseri ? '#FFF1CC;color:#6B5200' : '#EEF1EE;color:#4f5b54';
+      return '<span class="au-auk-lapp" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:' + farge + '">' + tekst + '</span>' +
+        (r.i_median ? ' <span style="font-size:9.5px;color:#6B5200;font-weight:700">i median</span>' : '') + hvaT(r);
+    };
+    var rad = function (r, type) {
+      var lik = type === 'lik' || type === true; if (type === true) type = 'lik'; if (type === false) type = 'naer';
       return '<tr' + (lik ? '' : ' style="color:#5a665f"') + '><td style="' + td + '">' + datoLenke(r) + '</td><td style="' + td + '">' + esc(r.aar != null ? r.aar : '–') + '</td><td style="' + td + ';text-align:right">' + (r.km != null ? auKr(r.km) : '–') + '</td>' +
         '<td style="' + td + ';text-align:right;font-weight:700">' + auKr(r.pris) + '</td><td style="' + td + ';text-align:center">' + taksIkon(r) + '</td><td style="' + td + ';white-space:normal;color:#5E6B62;min-width:110px">' + esc([r.modell, r.type].filter(Boolean).join(' ') || '–') + '</td>' + ekstra(r) +
-        '<td style="' + td + '"><span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:' + (lik ? '#DCE8FB;color:#174a96' : '#EEF1EE;color:#4f5b54') + '">' + (lik ? 'Lik' : 'Nær') + '</span></td></tr>';
+        '<td style="' + td + '">' + lapp(r, type) + '</td></tr>';
     };
     h += '<div style="max-width:100%;overflow-x:auto"><table class="au-auk" style="border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%"><tr style="text-align:left;color:#5E6B62;font-size:10px">' +
       '<th style="padding:3px 6px">Solgt</th><th style="padding:3px 6px">År</th><th style="padding:3px 6px;text-align:right">Km</th><th style="padding:3px 6px;text-align:right">Pris</th><th style="padding:3px 6px;text-align:center" title="Takst: normal eller dårligere enn normalt gitt alder og km">Takst</th><th style="padding:3px 6px">Modell / variant</th>' +
       '<th style="padding:3px 6px">Hk / kW</th><th style="padding:3px 6px">Drift</th><th style="padding:3px 6px">Gir</th><th style="padding:3px 6px">Drivstoff</th><th style="padding:3px 6px">Karosseri</th><th></th></tr>' +
       (a.bil_rad ? '<tr style="background:#F3F6F4;font-weight:600"><td style="' + td + '">Bilen</td><td style="' + td + '">' + esc(str(a.bil_rad.aar)) + '</td><td style="' + td + ';text-align:right">' + (a.bil_rad.km != null ? auKr(a.bil_rad.km) : '–') + '</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td>' + ekstra(a.bil_rad) + '<td style="' + td + '"></td></tr>' : '') +
-      like.map(function (r) { return rad(r, true); }).join('') + naere.map(function (r) { return rad(r, false); }).join('');
-    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : (nL + nN) + ' like og nære') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
+      like.map(function (r) { return rad(r, 'lik'); }).join('') + naere.map(function (r) { return rad(r, 'naer'); }).join('') + andre.map(function (r) { return rad(r, 'andre'); }).join('');
+    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + (a.grunnlag === 'like' ? nL + ' like' : a.grunnlag === 'like og annet karosseri' ? nL + (nL === 1 ? ' lik' : ' like') + ' + ' + (Number(a.fyll) || 0) + ' annet karosseri' : (nL + nN) + ' like og nære') +
+      (Number(a.eldre_i_median) > 0 ? ' <span style="font-weight:400;color:#8A6D10">(' + Number(a.eldre_i_median) + ' eldre enn 90 dager)</span>' : '') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
     h += '</table></div>';
     var skjult = (nL - like.length) + (nN - naere.length);
     if (skjult > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen og medianen.</div>';
+    if (nA - andre.length > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + (nA - andre.length) + ' andre i samme modell vises ikke.</div>'; /* c779 */
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
-    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (kostnadsfunn i takstutdraget, de 3 dyreste i tooltip), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.</div>';
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (kostnadsfunn i takstutdraget, de 3 dyreste i tooltip), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. ' + (ny ? 'Karosseri: ERP blander SUV, stasjonsvogn, flerbruksbil og kombi på SUV-er, så de regnes som samme der. Ellers må karosseriet være likt. Færre enn 3 like siste 90 dager: da hentes salg fra 180 og så 365 dager (merket «mnd»). Fortsatt færre: medianen fylles opp til 3 med «Annet karosseri». «Avviker» er samme modell, men ikke med i medianen. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med. Hk på elbil, hybrid og ladbar er samlet effekt når car.info har den.' : 'Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.') + '</div>';
     return h + '</div>';
   }
   window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
