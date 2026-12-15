@@ -737,6 +737,13 @@
       html += '<span class="qa-chef-pill qa-chef-pill--far" title="Skygge til 17.12: annonsepris for salg innen ~30 dager (Grok). Ikke i ERP.' + (s30.begrunnelse ? ' ' + esc(s30.begrunnelse) : '') + '">Salg 30d · ' + k(s30.pris) + '</span>' +
         (s30.lav && s30.hoy ? '<div class="au-salg30" style="flex-basis:100%;font-size:12px;color:#8A6D10;margin-top:2px">Estimat med Salg 30d: <b>' + auKr(s30.lav) + '–' + auKr(s30.hoy) + '</b> <span style="color:#667A72">(skygge til 17.12, ikke i ERP' + (s30.brukt && s30.brukt !== s30.pris ? '; kappet til ' + auKr(s30.brukt) + ' av 0,95-taket' : '') + ')</span></div>' : '');
     }
+    // c785 (Mike 15.12: «hvor ser jeg kjøper budet»): Kjøper-agentens ventede forhandlerbud som én linje. Agenten har ingen regler og ser markedet selv.
+    // Tallene vises som agenten ga dem, uten utregning. Bare visning: ERP, Mid og Send bruker den ikke. Data: ag.kjoper fra auto-score v4.38.
+    var kj = ag.kjoper;
+    if (kj && kj.bud) {
+      html += '<div class="au-kjoper" style="flex-basis:100%;font-size:13px;color:#0B3D2E;margin-top:3px" title="' + esc(kj.begrunnelse || '') + '">Kjøper: ventet bud <b>' + auKr(kj.bud) + '</b>' +
+        (kj.finn ? ' · Finn ' + auKr(kj.finn) : '') + (kj.sikkerhet ? ' · sikkerhet ' + esc(kj.sikkerhet) : '') + '</div>';
+    }
     if (!box) { var cv = c.querySelector('.qa-origin-cv'); if (!cv) return; box = document.createElement('div'); box.className = 'qa-chef-pills'; cv.parentNode.insertBefore(box, cv.nextSibling); }
     if (box.getAttribute('data-sig') !== html) { box.innerHTML = html; box.setAttribute('data-sig', html); }
     // c617 (Mike 19.10): kundens egen aktive Finn-annonse med lenke, og om Mid er kappet til 0,95 × den.
