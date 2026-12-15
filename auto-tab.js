@@ -472,8 +472,12 @@
     var an = Number(k.anker), forv = auAuksjonForventet(ag), harSpenn = Number(k.p10) > 0 && Number(k.p90) > 0;
     var h = '<div class="au-anker" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #C9D6EA;background:#F3F7FD;font-size:12.5px;color:#1c2b3a">';
     h += '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#1f5fbf">AUKSJONSANKER <span style="font-weight:600;letter-spacing:0;color:#5E6B62">(skygge, bare visning)</span></div>';
-    h += '<div style="margin-top:3px">Lignende biler går for ca. <b class="au-anker-tall">' + auKr(an) + '</b> på auksjonen.' +
+    h += '<div style="margin-top:3px">Lignende biler går nå for ca. <b class="au-anker-tall">' + auKr(an) + '</b> på auksjonen.' +
       (harSpenn ? ' <span style="color:#5E6B62">5 av 10 salg: ' + auKr(Number(k.p25)) + '–' + auKr(Number(k.p75)) + ' · 8 av 10: ' + auKr(Number(k.p10)) + '–' + auKr(Number(k.p90)) + '</span>' : '') + '</div>';
+    /* Prisnivået flytter seg (15.12.2026: bensin og diesel 20–30 % ned på tre måneder). Linja forklarer hvorfor ankeret kan ligge under eldre salg. */
+    var foer = Number(k.foer_3mnd);
+    if (foer > 0 && Math.abs(foer / an - 1) >= 0.05) h += '<div class="au-anker-foer" style="margin-top:3px;color:#5E6B62">Dagens nivå. For 3 måneder siden gikk samme bil for ca. <b>' + auKr(foer) + '</b> (' +
+      Math.round(Math.abs(an / foer - 1) * 100) + ' % ' + (an < foer ? 'ned' : 'opp') + ' siden da).</div>';
     if (forv > 0) {
       var d = forv / an - 1, pst = Math.round(Math.abs(d) * 100);
       var inne50 = harSpenn && forv >= Number(k.p25) && forv <= Number(k.p75), inne80 = harSpenn && forv >= Number(k.p10) && forv <= Number(k.p90);
