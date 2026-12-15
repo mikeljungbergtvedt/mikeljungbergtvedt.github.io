@@ -12,7 +12,7 @@
     { id: 'plan', name: 'Selger ikke nå / annen plan', keys: ['senere', 'vente', 'solgt', 'auksjon'] }
   ];
   var TI = ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti'];
-  var lrState = { period: '90', src: '', agg: null, comments: null, commentsErr: false, commentsErrMsg: '', charts: [] };
+  var lrState = { period: '90', src: '', agg: null, comments: null, commentsErr: false, commentsErrMsg: '', charts: [], bareperiode: false, liste3: null, ompris: {} };
 
   function nb(n) { return Math.round(n).toLocaleString('nb-NO'); }
   function pct0(n, d) { return d ? Math.round(n / d * 100) : 0; }
@@ -268,14 +268,18 @@
     if (!lrState.comments) {
       return '<div class="lr-card"><div class="lr-cn">Henter kundetekst …</div></div>';
     }
-    var items = (lrState.comments.items || lrState.comments.comments || []).filter(function (c) {
-      if (c.fe && (c.fe < from || c.fe > to)) return false;
+    var alle = (lrState.comments.items || lrState.comments.comments || []).filter(function (c) { return !!(c.comment || c.text); });
+    var items = alle.filter(function (c) {
+      if (lrState.bareperiode && c.fe && (c.fe < from || c.fe > to)) return false;
       if (src && c.src && c.src !== src) return false;
       return !!(c.comment || c.text);
     });
     items.sort(function (a, b) { return String(b.fe || '').localeCompare(String(a.fe || '')); });
-    items = items.slice(0, 30);
-    if (!items.length) return '<div class="lr-card"><div class="lr-cn">Ingen fritekst i perioden.</div></div>';
+    /* c781: ingen grense på 30. Alle kunder som skrev egne ord vises; «Bare valgt periode» er valgfritt. */
+    var topp = '<div class="lr-antall"><span><b>' + items.length + '</b> av ' + alle.length + ' kunder med egne ord' + (lrState.bareperiode ? ' (valgt periode)' : ' (alle)') + '</span>' +
+      '<button type="button" class="lr-chip' + (lrState.bareperiode ? ' on' : '') + '" onclick="laeringBarePeriode()">Bare valgt periode</button>' +
+      (lrState.liste3 ? '' : '<span>Vet ikke ennå hvilke som står på QA send; Minien avgjør når du trykker.</span>') + '</div>';
+    if (!items.length) return topp + '<div class="lr-card"><div class="lr-cn">Ingen fritekst i perioden.</div></div>';
     var groups = [];
     var map = {};
     items.forEach(function (c) {
@@ -283,7 +287,7 @@
       if (!map[th.id]) { map[th.id] = { name: th.name, items: [] }; groups.push(map[th.id]); }
       map[th.id].items.push(c);
     });
-    return groups.map(function (g) {
+    return topp + groups.map(function (g) {
       var qs = g.items.map(function (c) {
         var d = c.fe ? c.fe.slice(8, 10) + '.' + c.fe.slice(5, 7) + '.' : '';
         /* c467: faktisk estimat (lav–høy, ERP kol. D) og bud (kol. E) — det kunden reagerer på. Prisbånd kun hvis estimatet mangler. Internnr lenker til bilen i ERP. */
@@ -296,7 +300,7 @@
         var metaHtml = deler.join(' · ');
         var txt = String(c.comment || c.text || '');
         if (txt.length > 280) txt = txt.slice(0, 277) + '…';
-        return '<div class="lr-q"><div class="lr-qt">«' + txt.replace(/</g, '&lt;') + '»</div><div class="lr-qm">' + metaHtml + '</div></div>';
+        return '<div class="lr-q"><div class="lr-qt">«' + txt.replace(/</g, '&lt;') + '»</div><div class="lr-qm">' + metaHtml + '</div>' + rpHtml(c, e.inr) + '</div>';
       }).join('');
       return '<div class="lr-th"><div class="lr-tt">' + g.name + ' <span>' + g.items.length + '</span></div>' + qs + '</div>';
     }).join('');
@@ -334,6 +338,71 @@
     var bud = row ? lrNum(row[4]) : NaN;
     return { inr: inr, est: row ? lrEst(row[3]) : '', bud: isFinite(bud) && bud > 0 ? lrKr(bud) : '' };
   }
+  /* c781: «Pris på nytt» per rad. Knappen kaller Mini POST /qa/laering-ompris (nullstiller som «Slett cache»; prisagenten priser; bilen havner på QA send).
+     Prisagenten leser bare liste 3. Sak som ikke står der får en tydelig melding, ingenting endres. Ingenting sendes til kunden. */
+  function lrBase() { return String(window.PA_MINI_BASE || window.PA_PROXY_ERP || '').replace(/\/list\/?$/, ''); }
+  function lrNorm(v) { return String(v == null ? '' : v).toUpperCase().replace(/[\s-]/g, ''); }
+  function lrNr(c, inr) { return String(c && c.internnr != null ? c.internnr : (inr || '')); }
+  function lrKey(c, inr) { return lrNr(c, inr) + '|' + lrNorm(c && c.regnr); }
+  function lrPaaListe3(c, inr) {
+    if (!lrState.liste3) return null;
+    var rg = lrNorm(c && c.regnr), nr = lrNr(c, inr), same = null, annen = null;
+    lrState.liste3.forEach(function (x) { if (nr && String(x.internnr) === nr) same = x; else if (rg && x.regnr === rg) annen = x; });
+    return same ? { ok: true } : (annen ? { ok: false, annen: annen.internnr } : { ok: false });
+  }
+  function rpHtml(c, inr) {
+    if (!c || !c.regnr || c.kilde) return ''; /* mailsvar har ikke sak å prise på nytt */
+    var k = lrKey(c, inr), st = lrState.ompris[k], p = lrPaaListe3(c, inr);
+    var av = p && !p.ok;
+    var msg = st ? '<span class="lr-rpm ' + (st.ok ? 'ok' : 'feil') + '">' + lrEsc(st.msg) + '</span>' : (av ? '<span class="lr-rpm">' + (p.annen ? 'Saken står ikke på QA send, men samme bil har en ny sak (internnr ' + lrEsc(p.annen) + ').' : 'Står ikke på QA send (saken er avvist).') + '</span>' : '');
+    return '<div class="lr-rp"><button type="button" class="lr-rpb' + (av ? ' av' : '') + '" data-regnr="' + lrEsc(c.regnr) + '" data-inr="' + lrEsc(lrNr(c, inr)) + '"' + (st && st.busy ? ' disabled' : '') + ' onclick="laeringOmpris(this)">' + (st && st.busy ? 'Priser …' : 'Pris på nytt') + '</button>' + msg + '</div>';
+  }
+  /* Bare kommentarlista tegnes på nytt (ikke hele fanen med diagrammer), så siden ikke hopper. */
+  function lrRefreshComments() {
+    var el = document.getElementById('lr-comments');
+    if (!el || !lrState.agg) return;
+    var asOf = lrState.agg.as_of || (lrState.agg.built_at_oslo || '').slice(0, 10);
+    el.innerHTML = renderComments(periodFrom(asOf, lrState.period), asOf, lrState.src);
+  }
+  function lrSettStatus(k, ok, msg, busy) { lrState.ompris[k] = { ok: ok, msg: msg, busy: !!busy }; lrRefreshComments(); }
+  async function lrPost(regnr, inr) {
+    var r = await fetch(lrBase() + '/qa/laering-ompris', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-QA-Enhet': (window.paEnhet ? window.paEnhet() : '') },
+      body: JSON.stringify({ regnr: regnr, internnr: inr })
+    });
+    var j = await r.json().catch(function () { return {}; });
+    return { status: r.status, j: j };
+  }
+  window.laeringOmpris = async function (btn) {
+    if (!btn || btn.disabled) return;
+    var regnr = btn.getAttribute('data-regnr'), inr = btn.getAttribute('data-inr'), k = (inr || '') + '|' + lrNorm(regnr);
+    if (!window.confirm('Pris på nytt for ' + regnr + '?\nPrisagenten priser bilen på nytt og den havner på QA send. Du sender selv. Ingenting sendes til kunden.')) return;
+    lrSettStatus(k, true, '', true);
+    try {
+      var res = await lrPost(regnr, inr);
+      if (res.status === 409 && res.j && res.j.kode === 'annen_sak' && res.j.kandidat && res.j.kandidat.internnr) {
+        var ny = String(res.j.kandidat.internnr);
+        if (window.confirm('Saken til kunden står ikke på QA send, men ' + regnr + ' står der med en annen sak (internnr ' + ny + ').\nPris den saken på nytt? Du sender selv. Ingenting sendes til kunden.')) {
+          res = await lrPost(regnr, ny);
+        } else { lrSettStatus(k, false, 'Ingenting endret.'); return; }
+      }
+      if (res.status === 200 && res.j && res.j.ok) { lrSettStatus(k, true, res.j.melding || 'Prisagenten priser bilen på nytt.'); fetchListe3().then(lrRefreshComments); return; }
+      lrSettStatus(k, false, (res.j && res.j.err) || ('Feil (HTTP ' + res.status + '). Ingenting er endret.'));
+    } catch (e) {
+      lrSettStatus(k, false, 'Fikk ikke kontakt med Minien (' + (e && e.message ? e.message : 'nettverksfeil') + '). Ingenting er endret.');
+    }
+  };
+  window.laeringBarePeriode = function () { lrState.bareperiode = !lrState.bareperiode; lrRefreshComments(); };
+  async function fetchListe3() {
+    try {
+      var r = await fetch(lrBase() + '/qa/laering-liste3?t=' + Date.now(), { headers: { 'X-QA-Enhet': (window.paEnhet ? window.paEnhet() : '') } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var j = await r.json();
+      lrState.liste3 = (j && j.ok && Array.isArray(j.biler)) ? j.biler : null;
+    } catch (e) { lrState.liste3 = null; }
+  }
+  async function fetchAlt() { await Promise.all([fetchComments(), fetchListe3()]); }
   function lrErpHref(inr) { return 'https://biladministrasjon.no/cars_driveno/processing/final_estimate/' + encodeURIComponent(inr); }
   function lrEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -609,14 +678,14 @@
   var loading = false;
   window.loadLaering = async function () {
     var body = document.getElementById('laering-body');
-    if (lrState.agg) { render(); fetchComments().then(function () { render(); }); return; }
+    if (lrState.agg) { render(); fetchAlt().then(function () { render(); }); return; }
     if (loading) return;
     loading = true;
     if (body) body.innerHTML = '<div class="lr-cn">Laster aggregat …</div>';
     try {
       lrState.agg = await fetchAgg();
       render();
-      await fetchComments();
+      await fetchAlt();
       render();
     } catch (e) {
       if (body) body.innerHTML = '<div class="lr-card"><div class="lr-cn">Kunne ikke lese laering-agg.json. Kjør nattjobben på Mini.</div></div>';
