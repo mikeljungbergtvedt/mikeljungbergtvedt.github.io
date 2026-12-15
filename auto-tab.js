@@ -465,6 +465,35 @@
     return { f: stor ? '#7A1414' : '#5C4500', bg: stor ? '#FDECEA' : '#FFF6DA', k: stor ? '#C62828' : '#B88A00',
       t: 'Forventet bud ligger ' + kr1000(forv - med) + ' kr ' + (over ? 'over' : 'under') + ' auksjonsprisene', u: 'Forventet bud ' + auKr(forv) + ' mot median ' + auKr(med) + '.' };
   }
+  /* c780 (Mike 15.12: «ja til ankeret»): auksjonsankeret fra peasy-bot v20.343 (b.anker). Hva forhandlerne byr for lignende biler,
+     regnet fra alle auksjonssalgene i fila. Bare visning ved siden av dagens forventede bud. Uten b.anker vises ingenting. */
+  function auAnkerHtml(b, ag) {
+    var k = b && b.anker; if (!k || !(Number(k.anker) > 0)) return '';
+    var an = Number(k.anker), forv = auAuksjonForventet(ag), harSpenn = Number(k.p10) > 0 && Number(k.p90) > 0;
+    var h = '<div class="au-anker" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #C9D6EA;background:#F3F7FD;font-size:12.5px;color:#1c2b3a">';
+    h += '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#1f5fbf">AUKSJONSANKER <span style="font-weight:600;letter-spacing:0;color:#5E6B62">(skygge, bare visning)</span></div>';
+    h += '<div style="margin-top:3px">Lignende biler går nå for ca. <b class="au-anker-tall">' + auKr(an) + '</b> på auksjonen.' +
+      (harSpenn ? ' <span style="color:#5E6B62">5 av 10 salg: ' + auKr(Number(k.p25)) + '–' + auKr(Number(k.p75)) + ' · 8 av 10: ' + auKr(Number(k.p10)) + '–' + auKr(Number(k.p90)) + '</span>' : '') + '</div>';
+    /* Prisnivået flytter seg (15.12.2026: bensin og diesel 20–30 % ned på tre måneder). Linja forklarer hvorfor ankeret kan ligge under eldre salg. */
+    var foer = Number(k.foer_3mnd);
+    if (foer > 0 && Math.abs(foer / an - 1) >= 0.05) h += '<div class="au-anker-foer" style="margin-top:3px;color:#5E6B62">Dagens nivå. For 3 måneder siden gikk samme bil for ca. <b>' + auKr(foer) + '</b> (' +
+      Math.round(Math.abs(an / foer - 1) * 100) + ' % ' + (an < foer ? 'ned' : 'opp') + ' siden da).</div>';
+    if (forv > 0) {
+      var d = forv / an - 1, pst = Math.round(Math.abs(d) * 100);
+      var inne50 = harSpenn && forv >= Number(k.p25) && forv <= Number(k.p75), inne80 = harSpenn && forv >= Number(k.p10) && forv <= Number(k.p90);
+      var farge = inne50 ? '#1B4F1E' : inne80 ? '#5C4500' : '#7A1414';
+      h += '<div class="au-anker-mot" style="margin-top:3px;color:' + farge + '">Forventet bud i dag: <b>' + auKr(forv) + '</b> – ' +
+        (pst < 1 ? 'likt med ankeret' : pst + ' % ' + (d > 0 ? 'over' : 'under') + ' ankeret') + (harSpenn && !inne80 ? ' (utenfor der 8 av 10 salg havner)' : '') + '.</div>';
+    }
+    var merk = [];
+    if (k.grunnlag === 'få av modellen') merk.push('Lite grunnlag: bare ' + (Number(k.n_modell) || 0) + ' salg av modellen.');
+    else if (k.grunnlag && k.grunnlag !== 'modell') merk.push('Lite grunnlag: ingen salg av modellen, regnet fra merke, alder og km.');
+    if (k.kw_kjent === false) merk.push('Motoreffekten er ukjent for ankeret.');
+    h += '<div style="font-size:10.5px;color:#7b857f;margin-top:4px">' + (merk.length ? '<span style="color:#8a5a00">' + esc(merk.join(' ')) + '</span> ' : '') +
+      'Regnet fra ' + (Number(k.n_salg) || 0).toLocaleString('nb-NO') + ' auksjonssalg siste ' + (Number(k.fil_dager) || 365) + ' dager' + (Number(k.n_modell) > 0 ? ', ' + Number(k.n_modell) + ' av samme modell' : '') +
+      '. Tallet er forhandlerens bud, før Peasy-gebyr. Spennet er målt på andre selgeres biler. Brukes ikke i prisingen.</div>';
+    return h + '</div>';
+  }
   function auAuksjonHtml(b, ag) {
     var a = b && b.auksjon; if (!a || typeof a !== 'object') return '';
     var like = Array.isArray(a.like) ? a.like : [], naere = Array.isArray(a.naere) ? a.naere : [], nL = Number(a.n_like) || 0, nN = Number(a.n_naere) || 0;
@@ -476,7 +505,7 @@
     h += '<div style="display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:4px"><span style="font-size:11px;font-weight:800;letter-spacing:.4px;color:' + BLA + '">SOLGT PÅ AUKSJON</span>' +
       '<span style="font-size:11px;color:#5E6B62">' + (nL || nN ? nL + ' like' + (nN ? ' · ' + nN + ' nære' : '') : 'ingen like') + (nA ? ' · ' + nA + ' andre' : '') + ' · siste ' + (Number(a.dager) || 90) + ' dager' + (a.modell ? ' · ' + esc(a.modell) : '') + '</span></div>';
     if (!like.length && !naere.length && !andre.length) {
-      h += '<div style="font-size:12.5px;color:#5E6B62">' + esc(a.grunn ? a.grunn.charAt(0).toUpperCase() + a.grunn.slice(1) + '.' : 'Ingen like biler solgt i perioden.') + '</div></div>';
+      h += '<div style="font-size:12.5px;color:#5E6B62">' + esc(a.grunn ? a.grunn.charAt(0).toUpperCase() + a.grunn.slice(1) + '.' : 'Ingen like biler solgt i perioden.') + '</div>' + auAnkerHtml(b, ag) + '</div>'; /* c780: ankeret vises også uten like biler */
       return h;
     }
     /* c759 (Mike 01.12: «få inn link i auksjonspris tabell»): solgtdato er lenke til Autoringen-objektet når raden har url (v20.288), samme stil som tvillingtabellen (target=_blank rel=noopener color:#004225). Bare kjente Autoringen-lot-URL-er. Uten url: bare dato.
@@ -549,12 +578,13 @@
     if (skjult > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen og medianen.</div>';
     if (nA - andre.length > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + (nA - andre.length) + ' andre i samme modell vises ikke.</div>'; /* c779 */
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
+    h += auAnkerHtml(b, ag); /* c780 */
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
     if (dom) h += '<div class="au-auk-dom" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid ' + dom.k + ';background:' + dom.bg + ';color:' + dom.f + ';font-size:12.5px"><b>' + esc(dom.t) + '.</b> ' + esc(dom.u) + '</div>';
     h += '<div style="font-size:10.5px;color:#7b857f;margin-top:5px">Salgspris er forhandlerens bud på auksjonen. Lik og nær er samme bil: samme modell, drivstoff (hybrid for seg), gir, drift, hk innen 4 % og år ±1. Lik: km ±30 %. Nær: bare km er ulik. Takst-ikon: ✓ normal, ▲ dårligere enn normalt gitt alder og km (kostnadsfunn i takstutdraget, de 3 dyreste i tooltip), ? ukjent (ingen lesbar takst). Bare visning, brukes ikke i prisingen. ' + (ny ? 'Karosseri: ERP blander SUV, stasjonsvogn, flerbruksbil og kombi på SUV-er, så de regnes som samme der. Ellers må karosseriet være likt. Færre enn 3 like siste 90 dager: da hentes salg fra 180 og så 365 dager (merket «mnd»). Fortsatt færre: medianen fylles opp til 3 med «Annet karosseri». «Avviker» er samme modell, men ikke med i medianen. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med. Hk på elbil, hybrid og ladbar er samlet effekt når car.info har den. «hk motor» er bare bensin- eller dieselmotoren (T6 ladbar: 252 hk motor, 341 hk samlet).' : 'Karosseri står ikke i auksjonslista: «ukjent» utelukker ikke. Elbil: en annen variant (xDrive40 mot xDrive50) tas ikke med, og hk er én motor.') + '</div>';
     return h + '</div>';
   }
-  window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom;
+  window.auAuksjonHtml = auAuksjonHtml; window.auAuksjonDom = auAuksjonDom; window.auAnkerHtml = auAnkerHtml;
   /* c727 (Mike 23.11): mangel på tvillinger er manuell prising, ikke gul tvil. Oransje header med grunnen, og Send er låst til prisen er satt for hånd.
      To veier inn: Minien har låst (alder_sperre), eller agentene ga ingen pris og sier selv «for få ferske tvillinger». Manuell pris fjerner den. */
   function auTvillingManuell(ag, b, mid) {
