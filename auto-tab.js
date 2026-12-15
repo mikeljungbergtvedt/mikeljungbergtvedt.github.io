@@ -719,6 +719,29 @@
     e.style.flexShrink = '0';
   }
   // c576: «Manuell · X» bare når Finn-prisen er satt for hånd. Ellers «Merged · X» (Mid av FSD og Benchmark).
+  /* c783 (Mike 15.12: «ja bygg den»): blokken til Kjøper-skyggen under prispillene. Bare visning. Uten ag.kjoper er kortet som før. */
+  function auKjoperHtml(kj) {
+    var sik = { hoy: 'høy', middels: 'middels', lav: 'lav' }[kj.sikkerhet] || null;
+    var rad = function (t) {
+      var d = [t.aar || null, t.km != null ? Number(t.km).toLocaleString('nb-NO') + ' km' : null, t.pris ? auKr(t.pris) : null, t.selger ? esc(t.selger) : null].filter(Boolean).join(' · ');
+      var l = t.finnkode ? '<a href="https://www.finn.no/mobility/item/' + encodeURIComponent(t.finnkode) + '" target="_blank" rel="noopener" style="color:#1f5fbf">' + (d || 'annonse') + '</a>' : d;
+      return '<li style="margin:1px 0">' + l + (t.grunn ? ' <span style="color:#5E6B62">– ' + esc(t.grunn) + '</span>' : '') + '</li>';
+    };
+    var liste = function (a) { return '<ul style="margin:2px 0 0 16px;padding:0">' + a.map(rad).join('') + '</ul>'; };
+    var linje = function (navn, t) { return t ? '<div style="margin-top:4px"><b>' + navn + ':</b> ' + esc(t) + '</div>' : ''; };
+    var like = kj.like || [], ikke = kj.ikke_like || [], bilen = kj.bilen || [];
+    var h = '<div class="au-kjoper" style="flex-basis:100%;margin-top:6px;padding:8px 10px;border-radius:8px;border:1px solid #D8CFA8;background:#FBF8EC;font-size:12.5px;color:#2b2a22">';
+    h += '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#8A6D10">KJØPER <span style="font-weight:600;letter-spacing:0;color:#5E6B62">(skygge, bare visning, ikke i ERP)</span></div>';
+    h += '<div style="margin-top:3px">Finn <b class="au-kjoper-finn">' + auKr(kj.pris) + '</b>' +
+      (kj.lav && kj.hoy ? ' → estimat <b class="au-kjoper-est">' + auKr(kj.lav) + '–' + auKr(kj.hoy) + '</b>' : '') +
+      (kj.brukt && kj.brukt !== kj.pris ? ' <span style="color:#5E6B62">(kappet til ' + auKr(kj.brukt) + ' av 0,95-taket)</span>' : '') +
+      (kj.bud ? ' · ventet bud fra forhandler <b>' + auKr(kj.bud) + '</b>' : '') + (sik ? ' · sikkerhet <b>' + sik + '</b>' : '') + '</div>';
+    if (bilen.length) h += '<div style="margin-top:4px"><b>Bilen:</b><ul style="margin:2px 0 0 16px;padding:0">' + bilen.map(function (x) { return '<li style="margin:1px 0">' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    h += '<div style="margin-top:4px"><b>Like biler (' + like.length + '):</b>' + (like.length ? liste(like) : ' ingen') + '</div>';
+    if (ikke.length) h += '<details style="margin-top:4px"><summary style="cursor:pointer"><b>Ikke like (' + ikke.length + ')</b></summary>' + liste(ikke) + '</details>';
+    h += linje('Auksjon', kj.auksjon) + linje('Slik kom den til prisen', kj.begrunnelse) + linje('Forbehold', kj.forbehold) + linje('Spørsmål til eier', kj.sporsmaal);
+    return h + '</div>';
+  }
   function auPrisTag(c, ag) {
     // Mike 14.10: tre piller: FSD · x, Bench · y, Merged · Mid. Manuell vinner. Ingen Claude/Grok/Merge fra den gamle prisingen.
     var box = c.querySelector('.qa-chef-pills');
@@ -735,6 +758,10 @@
       html += '<span class="qa-chef-pill qa-chef-pill--far" title="Skygge til 17.12: annonsepris for salg innen ~30 dager (Grok). Ikke i ERP.' + (s30.begrunnelse ? ' ' + esc(s30.begrunnelse) : '') + '">Salg 30d · ' + k(s30.pris) + '</span>' +
         (s30.lav && s30.hoy ? '<div class="au-salg30" style="flex-basis:100%;font-size:12px;color:#8A6D10;margin-top:2px">Estimat med Salg 30d: <b>' + auKr(s30.lav) + '–' + auKr(s30.hoy) + '</b> <span style="color:#667A72">(skygge til 17.12, ikke i ERP' + (s30.brukt && s30.brukt !== s30.pris ? '; kappet til ' + auKr(s30.brukt) + ' av 0,95-taket' : '') + ')</span></div>' : '');
     }
+    // c783 (Mike 15.12: «ja bygg den»): Kjøper-skygge, tredje agent (peasy-bot v20.346, ag.kjoper). Leser Finn-lista selv og velger like biler med skjønn.
+    // Bare visning: ERP, Mid og Send bruker den ikke.
+    var kj = ag.kjoper;
+    if (kj && kj.pris) html += '<span class="qa-chef-pill qa-chef-pill--far" title="Skygge: tredje agent som leser hele Finn-lista selv. Ikke i ERP.">Kjøper · ' + k(kj.pris) + '</span>' + auKjoperHtml(kj);
     if (!box) { var cv = c.querySelector('.qa-origin-cv'); if (!cv) return; box = document.createElement('div'); box.className = 'qa-chef-pills'; cv.parentNode.insertBefore(box, cv.nextSibling); }
     if (box.getAttribute('data-sig') !== html) { box.innerHTML = html; box.setAttribute('data-sig', html); }
     // c617 (Mike 19.10): kundens egen aktive Finn-annonse med lenke, og om Mid er kappet til 0,95 × den.
