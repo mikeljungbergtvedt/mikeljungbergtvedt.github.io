@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#004225">
 <meta name="color-scheme" content="light">
-<title>Peasy Pulse v16.08.c788</title>
+<title>Peasy Pulse v16.08.c789</title>
+<!-- c789 (16.12, «legg ut»): c781+c782 fra PR #146 merget oppå c788. Læring «Kundens egne ord» viser alle med egne ord, og «Pris på nytt» = tørrkjøring av prisagenten. Bare Læring. -->
 <!-- c787 (Mike 15.12): QA-søket er et rent filter på kortene på QA send: kortet med regnr står, de andre skjules. Tilbake til inline-script (c749) i stedet for c786. Bare visning, SEND urørt. -->
 <!-- c785 (Mike 15.12): Kjøper-agentens ventede forhandlerbud som én linje på QA-kortet (auto-tab.js). Bare visning. -->
 <!-- c784 (Mike 15.12): «Solgt på auksjon» på QA-kortet viser bare like og nære fra siste 90 dager. «Andre», «N mnd» og lange grunntekster er fjernet (auto-tab.js). Bare visning. -->
@@ -53,6 +54,8 @@ window.paEnhet=paEnhet;
 <!-- c773 (Mike 09.12): QA-kortet sier fra når kundens Finn-annonse er en auksjonsannonse (auto-tab.js). Den gir ikke tak på Finn-prisen (Minien v20.332). -->
 <!-- c772 (Mike 8.12, GDPR): datafilene hentes fra Minien bak innloggingen (GET /data/<fil>), ikke fra Pages. Fila på Pages brukes bare så lenge den ligger der, deretter sist hentede kopi på enheten. -->
 <script src="pulse-data.js?v=c772"></script>
+<!-- c782 (Mike 15.12, PEA-138: «jeg vil at den kjører en dry run på bilen»): Læring → «Kundens egne ord» viser ALLE kunder som skrev egne ord (ingen grense på 30; «Bare valgt periode» er valgfritt), og hver rad har «Pris på nytt» = TØRRKJØRING av prisagenten på den avviste bilen, også når saken ikke står på liste 3.
+     Knappen kaller Mini POST /qa/laering-dry (peasy-bot v20.345). Pulse viser «kjører …», henter resultatet og viser Lav–høy, Mid, tvillinger (år, km, pris, lenke) og agentenes begrunnelse på raden. Ingenting skrives til ERP, ingenting sendes til kunden, saken gjenåpnes ikke, bilen havner ikke på QA send. (c781 hadde en knapp som nullstilte cache; den er erstattet.) -->
 <!-- c780 (Mike 15.12: «ja til ankeret»): auksjonsanker på QA-kortet under «Solgt på auksjon». Hva forhandlerne byr for lignende biler,
      regnet fra alle auksjonssalgene (peasy-bot v20.343, b.anker), satt opp mot dagens forventede bud. Bare visning. Uten b.anker er kortet som før. -->
 <!-- c779 (Mike 14.12: ja til rangerte tvillinger): «Solgt på auksjon» på QA-kortet viser «Annet karosseri» og «Avviker» med hva som avviker,
@@ -61,7 +64,7 @@ window.paEnhet=paEnhet;
 <!-- c777 (Mike 14.12): annonsekost leses dag for dag: days[dato].meta og .google (NOK). «sources» og ukjente toppfelt avviser ikke lenger fila (en Meta-feil kl. 06:15 ga 0 kr overalt). Dager der Meta eller Google mangler telles som mangler og merkes. Returnerte-tabellen i Ukesrapport viser retur-dato = bud avvist (som tellingen), ikke bare «Returnert på». -->
 <!-- c776 (Mike 11.12, RJ83776): «Antatt bud» på QA-kortet godtar bud under 5 000 kr (feltet og «Regn fra bud»). Før stoppet kortet stille ved bud under 5 000. -->
 <!-- c775 (Mike 10.12): Salg 30d-skygge i en uke (til 17.12). QA-kortet får pillen «Salg 30d · pris» ved FSD/Bench/Merged og linjen «Estimat med Salg 30d: lav–høy» (auto-tab.js). Bare visning. Ingen endring i prislogikk, ERP eller Send. -->
-<script>document.title='Peasy Pulse v16.08.c788';</script>
+<script>document.title='Peasy Pulse v16.08.c789';</script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -422,6 +425,9 @@ body:has(#auto-section[style*="display: block"]) #app > .loading{display:none!im
 #laering-section .lr-tt{font-weight:700;margin-bottom:6px}#laering-section .lr-tt span{color:#5E6B62;font-weight:400;font-size:13px}
 #laering-section .lr-q{padding:8px 0;border-top:1px solid #DCD8CC}#laering-section .lr-q:first-of-type{border-top:0}
 #laering-section .lr-qt{font-size:14px}#laering-section .lr-qm{font-size:12px;color:#5E6B62;margin-top:2px}
+#laering-section .lr-rp{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#laering-section .lr-rpb{font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px;border:1px solid #004225;background:#fff;color:#004225;cursor:pointer}#laering-section .lr-rpb:hover:not(:disabled){background:#004225;color:#fff}#laering-section .lr-rpb:disabled{opacity:.55;cursor:default}#laering-section .lr-rpb.av{border-color:#C9C4B6;color:#5E6B62}#laering-section .lr-rpm{font-size:12px;color:#5E6B62}#laering-section .lr-rpm.ok{color:#0F6E66;font-weight:600}#laering-section .lr-rpm.feil{color:#A8221C}
+#laering-section .lr-antall{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;font-size:13px;color:#5E6B62}
+#laering-section .lr-dd{margin:8px 0 4px;padding:10px 12px;background:#F7F5EE;border:1px solid #DCD8CC;border-radius:8px;font-size:13px}#laering-section .lr-dl{margin:3px 0}#laering-section .lr-dw{color:#9A3C0A}#laering-section .lr-dn{color:#5E6B62;font-size:12px;margin-top:8px}#laering-section .lr-dbeg{font-size:12.5px;color:#5E6B62;margin:2px 0 6px;white-space:pre-wrap}#laering-section .lr-dh{font-weight:700;margin:8px 0 4px}#laering-section .lr-dt{border-collapse:collapse;width:100%;font-size:12.5px}#laering-section .lr-dt th,#laering-section .lr-dt td{text-align:left;padding:3px 10px 3px 0;border-top:1px solid #E6E2D6;font-variant-numeric:tabular-nums}
 #laering-section .lr-gap{background:#fff;border:1px solid #DCD8CC;border-left:4px solid #C9A227;border-radius:10px;padding:6px 18px}
 #laering-section .lr-gap li{margin:8px 0}
 #laering-section .lr-foot{margin-top:28px;padding-top:14px;border-top:2px solid #004225;color:#5E6B62;font-size:13px}
@@ -610,7 +616,7 @@ body:has(#laering-section[style*="display: block"]) #app > .loading{display:none
 <body>
 <div id="auth-gate" style="position:fixed;inset:0;background:#F2F7F9;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif">
   <div style="background:#fff;border:1px solid rgba(0,66,37,0.12);border-radius:14px;padding:36px 40px;box-shadow:0 8px 32px rgba(0,66,37,0.10);max-width:380px;width:90%">
-    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c788</div>
+    <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#667A72;margin-bottom:6px">Peasy Pulse v16.08.c789</div>
     <div style="font-size:18px;font-weight:900;color:#004225;margin-bottom:12px">Enheten må godkjennes</div>
     <div style="font-size:13px;color:#445;line-height:1.5;margin-bottom:14px">Skriv navn og e-post og trykk «Be om tilgang». Har du hatt tilgang før, får du en lenke på e-posten din og kommer rett inn. Er du ny, får du en 6-sifret kode som du leser opp for Mike.</div>
     <input id="auth-navn" maxlength="40" placeholder="Navnet ditt" autocomplete="name" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(0,66,37,0.25);border-radius:8px;font-size:14px;margin-bottom:10px;font-family:inherit">
@@ -10041,7 +10047,7 @@ window.addEventListener('load',function(){updatePulseStatus();updateSosialStatus
 setInterval(updatePulseStatus,60000);
 setInterval(function(){try{updateSosialStatus();}catch(e){}},60000);
 </script>
-<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c788</div>
+<div style="text-align:center;padding:16px;margin-top:40px;font-size:10px;font-family:monospace;color:rgba(0,66,37,0.35);border-top:1px solid rgba(0,66,37,0.08)">Peasy Pulse v16.08.c789</div>
 <script>
 setInterval(function(){try{updatePulseStatus();}catch(e){}},30000);
 </script>
@@ -14448,7 +14454,7 @@ setTimeout(tick,1500);setInterval(tick,5000);
 })();
 </script>
 
-<script src="laering-tab.js?v=c618"></script>
+<script src="laering-tab.js?v=c789"></script>
 <script src="gb-ml-tab.js?v=c769"></script>
 <script src="gb-test-tab.js?v=c769"></script>
 <script src="qa-gronn.js?v=c682"></script>
