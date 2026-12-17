@@ -574,11 +574,22 @@
       '<th style="padding:3px 6px">Hk / kW</th><th style="padding:3px 6px">Drift</th><th style="padding:3px 6px">Gir</th><th style="padding:3px 6px">Drivstoff</th><th style="padding:3px 6px">Karosseri</th><th></th></tr>' +
       (a.bil_rad ? '<tr style="background:#F3F6F4;font-weight:600"><td style="' + td + '">Bilen</td><td style="' + td + '">' + esc(str(a.bil_rad.aar)) + '</td><td style="' + td + ';text-align:right">' + (a.bil_rad.km != null ? auKr(a.bil_rad.km) : '–') + '</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td>' + ekstra(a.bil_rad) + '<td style="' + td + '"></td></tr>' : '') +
       like.map(function (r) { return rad(r, 'lik'); }).join('') + naere.map(function (r) { return rad(r, 'naer'); }).join('') + andre.map(function (r) { return rad(r, 'andre'); }).join('');
-    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">Median av ' + nL + ' like' +
+    /* c790 (17.12, v20.350): medianen bygger på like siste 42 dager når de er minst 3 (median_n, median_dager). Linja sier hvor mange og hvilket vindu. Eldre kortdata uten median_n: som før. */
+    var harN = a.median_n != null && Number(a.median_n) > 0 && Number(a.median_dager) > 0;
+    if (Number(a.median) > 0) h += '<tr><td colspan="3" style="padding:4px 6px;border-top:2px solid #14211a;font-weight:700">' +
+      (harN ? 'Median ' + auKr(a.median) + ' av ' + Number(a.median_n) + ' like siste ' + Number(a.median_dager) + ' dager' : 'Median av ' + nL + ' like') +
       (Number(a.eldre_i_median) > 0 ? ' <span style="font-weight:400;color:#8A6D10">(' + Number(a.eldre_i_median) + ' eldre enn 90 dager)</span>' : '') + '</td><td style="padding:4px 6px;border-top:2px solid #14211a;text-align:right;font-weight:800;white-space:nowrap;color:' + BLA + '">' + auKr(a.median) + '</td><td colspan="2" style="border-top:2px solid #14211a"></td></tr>';
     h += '</table></div>';
     var skjult = (nL - like.length) + (nN - naere.length);
-    if (skjult > 0) h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen og medianen.</div>';
+    /* c790: skjulte rader er ikke nødvendigvis med i medianen. Tell med i_median (v20.350). Uten i_median på radene (eldre kortdata): si bare at de er med i tellingen. */
+    if (skjult > 0) {
+      var harIm = like.concat(naere).some(function (r) { return r && typeof r.i_median === 'boolean'; });
+      if (harIm && harN) {
+        var vistIm = like.concat(naere).filter(function (r) { return r && r.i_median; }).length;
+        var skjultIm = Math.max(0, Number(a.median_n) - vistIm);
+        h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen' + (skjultIm > 0 ? ', ' + skjultIm + ' av dem i medianen' : ', ingen av dem i medianen') + '.</div>';
+      } else h += '<div style="font-size:11px;color:#5E6B62;margin-top:3px">' + skjult + ' flere er med i tellingen.</div>';
+    }
     if (!(Number(a.median) > 0)) h += '<div style="font-size:12px;color:#5E6B62;margin-top:4px">For få like biler til en median.</div>';
     h += auAnkerHtml(b, ag); /* c780 */
     var dom = auAuksjonDom(Number(a.median), auAuksjonForventet(ag));
