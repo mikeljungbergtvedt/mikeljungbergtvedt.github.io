@@ -743,10 +743,11 @@
         '<span class="qa-chef-pill qa-chef-pill--merge" title="' + (ag.mid_kilde === 'merged+origin95' ? 'Mid kappet til 0,95 × kundens egen Finn-annonse' : 'Mid = (FSD + Bench) / 2') + '">Merged · ' + k(ag.mid_pris) + (ag.mid_kilde === 'merged+origin95' ? ' (origin95)' : '') + '</span>';
     // c775 (Mike 10.12, t6178u): Salg 30d-skygge i en uke (til 17.12). Annonsepris som selger bilen innen ~30 dager, og estimatet den ville gitt
     // gjennom samme fossefall. Bare visning: ERP, Mid og Send bruker den ikke. Data: ag.salg30 fra auto-score v4.36.
+    // c791 (21.12): pillen og linjen sier «forslag, ikke i ERP» i stedet for «skygge til 17.12». Fortsatt bare visning på QA / Send.
     var s30 = ag.salg30;
     if (s30 && s30.pris) {
-      html += '<span class="qa-chef-pill qa-chef-pill--far" title="Skygge til 17.12: annonsepris for salg innen ~30 dager (Grok). Ikke i ERP.' + (s30.begrunnelse ? ' ' + esc(s30.begrunnelse) : '') + '">Salg 30d · ' + k(s30.pris) + '</span>' +
-        (s30.lav && s30.hoy ? '<div class="au-salg30" style="flex-basis:100%;font-size:12px;color:#8A6D10;margin-top:2px">Estimat med Salg 30d: <b>' + auKr(s30.lav) + '–' + auKr(s30.hoy) + '</b> <span style="color:#667A72">(skygge til 17.12, ikke i ERP' + (s30.brukt && s30.brukt !== s30.pris ? '; kappet til ' + auKr(s30.brukt) + ' av 0,95-taket' : '') + ')</span></div>' : '');
+      html += '<span class="qa-chef-pill qa-chef-pill--far" title="Forslag, ikke i ERP. Annonsepris for salg innen ~30 dager (Grok).' + (s30.begrunnelse ? ' ' + esc(s30.begrunnelse) : '') + '">Salg 30d · ' + k(s30.pris) + '</span>' +
+        (s30.lav && s30.hoy ? '<div class="au-salg30" style="flex-basis:100%;font-size:12px;color:#8A6D10;margin-top:2px">Estimat med Salg 30d: <b>' + auKr(s30.lav) + '–' + auKr(s30.hoy) + '</b> <span style="color:#667A72">(forslag, ikke i ERP' + (s30.brukt && s30.brukt !== s30.pris ? '; kappet til ' + auKr(s30.brukt) + ' av 0,95-taket' : '') + ')</span></div>' : '');
     }
     // c785 (Mike 15.12: «hvor ser jeg kjøper budet»): Kjøper-agentens ventede forhandlerbud som én linje. Agenten har ingen regler og ser markedet selv.
     // Tallene vises som agenten ga dem, uten utregning. Bare visning: ERP, Mid og Send bruker den ikke. Data: ag.kjoper fra auto-score v4.38.
