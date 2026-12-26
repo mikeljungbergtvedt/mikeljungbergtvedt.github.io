@@ -169,6 +169,29 @@ function setShaunMult(m) {
 document.querySelectorAll(".shaun-m").forEach(btn => btn.addEventListener("click", () => setShaunMult(Number(btn.dataset.sm))));
 document.getElementById("shaunMultSlider").addEventListener("input", e => setShaunMult(Number(e.target.value)));
 
+
+// Top-level 2-tab model switcher (Min modell vs Shaun)
+document.querySelectorAll("#modelSwitch button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#modelSwitch button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const isShaun = btn.dataset.model === "shaun";
+    document.getElementById("subNav").classList.toggle("hidden", isShaun);
+    document.getElementById("sec-shaun").classList.toggle("hidden", !isShaun);
+    if (isShaun) {
+      document.getElementById("sec-drivers").classList.add("hidden");
+      document.getElementById("sec-qtable").classList.add("hidden");
+      document.getElementById("sec-price").classList.add("hidden");
+      renderShaunTab();
+    } else {
+      const activeSub = document.querySelector("#subNav button.active")?.dataset.view || "all";
+      document.getElementById("sec-drivers").classList.toggle("hidden", activeSub !== "all" && activeSub !== "drivers");
+      document.getElementById("sec-qtable").classList.toggle("hidden", activeSub !== "all" && activeSub !== "qtable");
+      document.getElementById("sec-price").classList.toggle("hidden", activeSub !== "all" && activeSub !== "price");
+    }
+  });
+});
+
 </script>
   <style>
     :root {
@@ -223,6 +246,37 @@ document.getElementById("shaunMultSlider").addEventListener("input", e => setSha
     .kpi .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .kpi .val { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
     .kpi .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+
+    .model-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .model-switch button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .model-switch button.active {
+      background: var(--accent);
+      color: #05111e;
+    }
+    .model-switch button[data-model="shaun"].active {
+      background: var(--gold);
+      color: #05111e;
+    }
 
     .nav {
       display: flex;
@@ -423,6 +477,11 @@ document.getElementById("shaunMultSlider").addEventListener("input", e => setSha
     <div class="status" id="statusLine"><span class="dot cached"></span>Laster kurs...</div>
   </header>
 
+  <div class="model-switch" id="modelSwitch">
+    <button class="active" data-model="mine">Min modell (3→33 GW)</button>
+    <button data-model="shaun">Shaun (10,2→21 GW)</button>
+  </div>
+
   <div class="kpis">
     <div class="kpi">
       <div class="lbl">SPCX kurs</div>
@@ -446,12 +505,11 @@ document.getElementById("shaunMultSlider").addEventListener("input", e => setSha
     </div>
   </div>
 
-  <div class="nav">
-    <button class="active" data-view="all">Alt på én side</button>
-    <button data-view="drivers">GW, Oms/GW &amp; EBITDA</button>
-    <button data-view="price">Kursbane &amp; Prising</button>
-    <button data-view="qtable">Estimat vs. Faktisk (Q)</button>
-    <button data-view="shaun">Shaun</button>
+  <div class="nav" id="subNav">
+    <button class="active" data-view="all">Alt</button>
+    <button data-view="drivers">GW &amp; EBITDA</button>
+    <button data-view="price">Kursbane</button>
+    <button data-view="qtable">Est vs. Fakt (Q)</button>
   </div>
 
   <!-- SECTION A: GW, REVENUE PER GW, EBITDA -->
