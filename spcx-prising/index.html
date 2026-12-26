@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SPCX – Prising &amp; kursbane (2026–2029)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f19'/%3E%3Cpath d='M12 46 L26 34 L36 38 L52 16' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='52' cy='16' r='4.5' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card2: #161f33;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px 12px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 14px; }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .status { font-size: 0.78rem; color: var(--muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; vertical-align: middle; }
+    .dot.cached { background: var(--gold); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+    .kpi .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.18rem; font-weight: 700; margin-top: 2px; }
+    .kpi .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #06101c;
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .card .desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+    .seg button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--card2);
+      color: var(--text);
+    }
+    .mult-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mult-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mult-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 120px;
+      accent-color: var(--accent);
+    }
+    .mult-badge {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.9rem;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .chart-box { position: relative; height: 290px; width: 100%; }
+    @media (min-width: 640px) { .chart-box { height: 340px; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr.hl td { background: rgba(56, 189, 248, 0.08); font-weight: 700; }
+
+    .holdings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .holdings-out {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) { .holdings-out { grid-template-columns: repeat(4, 1fr); } }
+    .hout {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .hout .lbl { font-size: 0.72rem; color: var(--muted); }
+    .hout .val { font-size: 1rem; font-weight: 700; margin-top: 2px; color: var(--green); }
+    .hout .sub { font-size: 0.72rem; color: var(--muted); }
+
+    .prem-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .prem-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .prem-title { font-weight: 700; font-size: 0.88rem; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge.ok { background: rgba(52,211,153,0.16); color: var(--green); }
+    .badge.ahead { background: rgba(56,189,248,0.16); color: var(--accent); }
+    .badge.behind { background: rgba(248,113,113,0.16); color: var(--red); }
+    .badge.wait { background: rgba(156,163,175,0.16); color: var(--muted); }
+    .prem-est { font-size: 0.8rem; color: var(--muted); margin-bottom: 7px; }
+    .prem-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .prem-inputs input {
+      flex: 1;
+      min-width: 140px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+    }
+    .prem-inputs select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+    }
+    .hidden { display: none; }
+    footer { text-align: center; font-size: 0.74rem; color: var(--muted); margin-top: 18px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SpaceX (SPCX) – Prising &amp; kursbane</h1>
+    <div class="status" id="statusLine"><span class="dot cached"></span>Laster kurs...</div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">SPCX kurs</div>
+      <div class="val" id="kpiPrice">$155,15</div>
+      <div class="sub" id="kpiDate">24.12.2026</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Markedsverdi</div>
+      <div class="val" id="kpiMcap">$2,11T</div>
+      <div class="sub">13,58 mrd. aksjer</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Implisert EV/EBITDA</div>
+      <div class="val" id="kpiMult">10,3×</div>
+      <div class="sub" id="kpiMultSub">2027 · 3,8× 28 · 2,7× 29</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">USD/NOK</div>
+      <div class="val" id="kpiFx">9,94</div>
+      <div class="sub" id="kpiFxSub">Lagret lokalt</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="charts">Grafer &amp; prising</button>
+    <button class="tab" data-tab="premises">Premisser per Q (6)</button>
+  </div>
+
+  <div id="tab-charts">
+    <div class="card">
+      <h2>Estimert kursbane vs. faktisk daglig SPCX-kurs</h2>
+      <div class="desc">Blå linje: estimert bane (annualisert EBITDA × multippel). Hvit linje med skygge: faktisk daglig SPCX-sluttkurs fra IPO 12.06.2026.</div>
+
+      <div class="controls">
+        <div class="seg" id="modeSeg">
+          <button class="active" data-mode="price">Aksjekurs ($)</button>
+          <button data-mode="mcap">Markedsverdi ($T)</button>
+          <button data-mode="nok">Min verdi (mill. kr)</button>
+        </div>
+        <div class="seg" id="rangeSeg">
+          <button class="active" data-range="2029">Til 2029</button>
+          <button data-range="today">Til i dag</button>
+        </div>
+      </div>
+
+      <div class="mult-row">
+        <button class="mult-btn" data-m="10">10×</button>
+        <button class="mult-btn active" data-m="15">15×</button>
+        <button class="mult-btn" data-m="20">20×</button>
+        <button class="mult-btn" data-m="25">25×</button>
+        <button class="mult-btn" data-m="30">30×</button>
+        <input type="range" id="multSlider" min="5" max="30" step="1" value="15" />
+        <span class="mult-badge" id="multVal">15×</span>
+      </div>
+
+      <div class="chart-box"><canvas id="mainChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>Mine SPCX-aksjer (NOK)</h2>
+      <div class="desc">Lagres kun lokalt i din nettleser (ingenting lagres i kildekoden).</div>
+      <div class="holdings-grid">
+        <div class="field">
+          <label for="shares1">Konto 1 (antall aksjer)</label>
+          <input type="number" id="shares1" min="0" step="1" placeholder="f.eks. 9600" />
+        </div>
+        <div class="field">
+          <label for="shares2">Konto 2 (antall aksjer)</label>
+          <input type="number" id="shares2" min="0" step="1" placeholder="f.eks. 10000" />
+        </div>
+      </div>
+      <div class="holdings-out" id="holdingsOut"></div>
+    </div>
+
+    <div class="card">
+      <h2>EBITDA-multippel mot markedsverdi (2027–2029)</h2>
+      <div class="desc">Basert på Shaun Maguires modell: EBITDA $200 mrd. (2027), $548 mrd. (2028) og $750 mrd. (2029). Stiplet linje = dagens nivå.</div>
+      <div class="chart-box"><canvas id="multChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>Prisingstabell</h2>
+      <table id="valTable">
+        <thead>
+          <tr><th>Mult.</th><th>2027</th><th>2028</th><th>2029</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-premises" class="hidden">
+    <div class="card">
+      <h2>Premisser: Estimat vs. faktisk per kvartal</h2>
+      <div class="desc">De 6 nøkkelpremissene i modellen. Endringer du skriver inn lagres lokalt i nettleseren din.</div>
+      <div id="premisesList"></div>
+    </div>
+  </div>
+
+  <footer>Modell: Shaun Maguire (2027–2028) + 2029-fremskriving · 13,581 mrd. aksjer (10-Q) · 0 utvanning</footer>
+</div>
+
+<script>
+const SHARES_OUT_B = 13.581;
+const MODEL = [
+  { year: 2027, revB: 288, ebitdaB: 200 },
+  { year: 2028, revB: 731, ebitdaB: 548 },
+  { year: 2029, revB: 1000, ebitdaB: 750 }
+];
+
+// Annualized EBITDA anchor points ($B) for smooth trajectory curve from IPO Jun 2026 -> Dec 2029
+const EBITDA_ANCHORS = [
+  ["2026-06-12", 28],
+  ["2026-09-30", 42],
+  ["2026-12-31", 70],
+  ["2027-03-31", 106],
+  ["2027-06-30", 154],
+  ["2027-09-30", 238],
+  ["2027-12-31", 308],
+  ["2028-06-30", 548],
+  ["2028-12-31", 660],
+  ["2029-06-30", 750],
+  ["2029-12-31", 840]
+];
+
+const SEED_HISTORY = [["2026-06-12",160.95],["2026-06-15",192.5],["2026-06-16",211.39],["2026-06-17",191.82],["2026-06-18",185.0],["2026-06-22",154.6],["2026-06-23",156.11],["2026-06-24",154.54],["2026-06-25",153.0],["2026-06-26",153.23],["2026-06-29",164.19],["2026-06-30",170.86],["2026-07-01",157.54],["2026-07-02",162.0],["2026-07-06",160.42],["2026-07-07",149.47],["2026-07-08",148.3],["2026-07-09",152.16],["2026-07-10",145.3],["2026-07-13",139.14],["2026-07-14",136.08],["2026-07-15",135.27],["2026-07-16",131.11],["2026-07-17",123.99],["2026-07-20",119.85],["2026-07-21",123.54],["2026-07-22",115.26],["2026-07-23",118.24],["2026-07-24",115.07],["2026-07-27",113.5],["2026-07-28",116.41],["2026-07-29",112.55],["2026-07-30",112.2],["2026-07-31",108.37],["2026-08-03",114.53],["2026-08-04",125.33],["2026-08-05",108.27],["2026-08-06",114.92],["2026-08-07",133.11],["2026-08-10",138.74],["2026-08-11",133.29],["2026-08-12",146.15],["2026-08-13",141.29],["2026-08-14",140.0],["2026-08-17",146.23],["2026-08-18",143.34],["2026-08-19",139.65],["2026-08-20",134.0],["2026-08-21",136.97],["2026-08-24",135.0],["2026-08-25",137.95],["2026-08-26",139.63],["2026-08-27",140.87],["2026-08-28",141.5],["2026-08-31",143.69],["2026-09-01",142.23],["2026-09-02",140.71],["2026-09-03",149.74],["2026-09-04",147.95],["2026-09-08",153.47],["2026-09-09",147.55],["2026-09-10",148.18],["2026-09-11",151.21],["2026-09-14",148.15],["2026-09-15",143.49],["2026-09-16",150.88],["2026-09-17",154.81],["2026-09-18",152.71],["2026-09-21",151.85],["2026-09-22",154.72],["2026-09-23",148.36],["2026-09-24",148.03],["2026-09-25",148.68],["2026-09-28",145.47],["2026-09-29",149.24],["2026-09-30",150.86],["2026-10-01",148.07],["2026-10-02",158.96],["2026-10-05",171.09],["2026-10-06",171.92],["2026-10-07",167.6],["2026-10-08",160.57],["2026-10-09",162.57],["2026-10-12",163.42],["2026-10-13",156.54],["2026-10-14",152.16],["2026-10-15",148.62],["2026-10-16",146.03],["2026-10-19",147.96],["2026-10-20",147.79],["2026-10-21",159.31],["2026-10-22",144.75],["2026-10-23",147.49],["2026-10-26",146.9],["2026-10-27",148.58],["2026-10-28",145.23],["2026-10-29",143.89],["2026-10-30",134.72],["2026-11-02",136.37],["2026-11-03",141.31],["2026-11-04",135.92],["2026-11-05",123.62],["2026-11-06",134.27],["2026-11-09",142.07],["2026-11-10",143.09],["2026-11-11",139.75],["2026-11-12",139.94],["2026-11-13",139.11],["2026-11-16",137.36],["2026-11-17",141.7],["2026-11-18",143.5],["2026-11-19",138.43],["2026-11-20",127.79],["2026-11-23",133.35],["2026-11-24",125.81],["2026-11-25",127.44],["2026-11-27",133.59],["2026-11-30",137.92],["2026-12-01",137.5],["2026-12-02",139.87],["2026-12-03",138.74],["2026-12-04",132.01],["2026-12-07",128.2],["2026-12-08",135.13],["2026-12-09",137.98],["2026-12-10",139.22],["2026-12-11",144.76],["2026-12-14",146.95],["2026-12-15",149.25],["2026-12-16",147.21],["2026-12-17",152.41],["2026-12-18",154.0],["2026-12-21",151.77],["2026-12-22",150.35],["2026-12-23",154.91],["2026-12-24",155.15]];
+let actualHistory = SEED_HISTORY.slice();
+let usdNok = 9.9432;
+let liveStatus = "cached";
+
+let state = {
+  multiple: 15,
+  mode: "price",
+  range: "2029",
+  shares1: Number(localStorage.getItem("spcx_s1") || 0),
+  shares2: Number(localStorage.getItem("spcx_s2") || 0)
+};
+
+const PREMISES = [
+  {
+    id: "rev",
+    title: "1. Omsetning per kvartal",
+    est: "Q3'26 faktisk $14,58 mrd. · Estimat: Q4'26 ~$25 · Q1'27 ~$38 · Q2'27 ~$55 · Q3'27 ~$85 · Q4'27 ~$110 mrd. (2027: $288 mrd., 2028: $731 mrd., 2029: $1 000 mrd.)",
+    defActual: "Q3'26: $14,58 mrd. (Q4'26 kommer feb 2027)",
+    defStatus: "wait"
+  },
+  {
+    id: "ebitda",
+    title: "2. EBITDA og margin (%)",
+    est: "Estimat: ~70 % i 2027 ($200 mrd.) · ~75 % i 2028 ($548 mrd.) · ~75 % i 2029 ($750 mrd.)",
+    defActual: "Avventer Q4'26 / 2027-rapportering",
+    defStatus: "wait"
+  },
+  {
+    id: "gw",
+    title: "3. AI-datakraft (GW i drift) & inntekt/GW",
+    est: "Estimat: 3 GW (31.12.26) → 13 GW (31.12.27) → 23 GW (31.12.28) → 33 GW (31.12.29) · ~12 mnd. payback (~$35–40 mrd./GW til 2028, ~$30 mrd./GW i 2029)",
+    defActual: "Avventer bekreftet GW-status per 31.12.26",
+    defStatus: "wait"
+  },
+  {
+    id: "capex",
+    title: "4. CapEx & antall aksjer (0 utvanning)",
+    est: "Estimat 2027: ~$350 mrd. CapEx (inkl. ~$250 mrd. Nvidia) dekket av EBITDA + kreditt + cash · 13,581 mrd. aksjer utestående, 0 nye aksjer",
+    defActual: "Q3'26: 13,581 mrd. aksjer, $93,5 mrd. cash",
+    defStatus: "ok"
+  },
+  {
+    id: "starship",
+    title: "5. Starship-kadens & AI-satellitter",
+    est: "Estimat: 12+ oppskytninger i 2027 (første AI-satellitt Q4'27) · 40+ i 2028 · Grunnlaget for 2030+-multippelen",
+    defActual: "Flight 16 fanget begge trinn; Flight 17 ventet jan 2027",
+    defStatus: "ok"
+  },
+  {
+    id: "grok",
+    title: "6. Grok-inntekt separat (kickeren)",
+    est: "Utgangspunkt Q3'26: maks ~$1,39 mrd./kvartal inkl. X-abonnement · Referanse: Anthropic ~$81 mrd. run-rate (31.10.26)",
+    defActual: "Ikke oppgitt separat av SpaceX ennå",
+    defStatus: "wait"
+  }
+];
+
+function fmtNo(n, dec=0) {
+  return n.toLocaleString("nb-NO", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function interpEbitda(dateStr) {
+  const t = new Date(dateStr).getTime();
+  for (let i = 0; i < EBITDA_ANCHORS.length - 1; i++) {
+    const t0 = new Date(EBITDA_ANCHORS[i][0]).getTime();
+    const t1 = new Date(EBITDA_ANCHORS[i+1][0]).getTime();
+    if (t <= t0) return EBITDA_ANCHORS[i][1];
+    if (t <= t1) {
+      const f = (t - t0) / (t1 - t0);
+      return EBITDA_ANCHORS[i][1] + f * (EBITDA_ANCHORS[i+1][1] - EBITDA_ANCHORS[i][1]);
+    }
+  }
+  return EBITDA_ANCHORS[EBITDA_ANCHORS.length - 1][1];
+}
+
+function convertVal(priceUsd) {
+  const totShares = (state.shares1 || 0) + (state.shares2 || 0);
+  if (state.mode === "price") return priceUsd;
+  if (state.mode === "mcap") return (priceUsd * SHARES_OUT_B) / 1000;
+  return (priceUsd * totShares * usdNok) / 1e6;
+}
+
+function buildTimeline() {
+  const actualMap = new Map(actualHistory);
+  const dates = actualHistory.map(p => p[0]);
+  if (state.range === "2029") {
+    const last = dates[dates.length - 1];
+    const future = [
+      "2027-01-31","2027-03-31","2027-06-30","2027-09-30","2027-12-31",
+      "2028-03-31","2028-06-30","2028-09-30","2028-12-31",
+      "2029-03-31","2029-06-30","2029-09-30","2029-12-31"
+    ];
+    for (const d of future) if (d > last) dates.push(d);
+  }
+  const est = dates.map(d => {
+    const pUsd = (interpEbitda(d) * state.multiple) / SHARES_OUT_B;
+    return Number(convertVal(pUsd).toFixed(2));
+  });
+  const act = dates.map(d => {
+    if (!actualMap.has(d)) return null;
+    return Number(convertVal(actualMap.get(d)).toFixed(2));
+  });
+  return { dates, est, act };
+}
+
+let mainChart, multChart;
+
+function renderCharts() {
+  const { dates, est, act } = buildTimeline();
+  const yPrefix = state.mode === "nok" ? "" : "$";
+  const ySuffix = state.mode === "mcap" ? "T" : (state.mode === "nok" ? "M kr" : "");
+
+  if (mainChart) mainChart.destroy();
+  mainChart = new Chart(document.getElementById("mainChart"), {
+    type: "line",
+    data: {
+      labels: dates,
+      datasets: [
+        {
+          label: "Estimert (" + state.multiple + "× EBITDA)",
+          data: est,
+          borderColor: "#38bdf8",
+          borderWidth: 2.2,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          tension: 0.25,
+          fill: false
+        },
+        {
+          label: "Faktisk SPCX (daglig skygge)",
+          data: act,
+          borderColor: "#f8fafc",
+          backgroundColor: "rgba(248, 250, 252, 0.14)",
+          borderWidth: 2.2,
+          pointRadius: 0,
+          tension: 0.15,
+          fill: true,
+          spanGaps: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: "#d1d5db", boxWidth: 14, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.parsed.y == null ? null : `${ctx.dataset.label}: ${yPrefix}${fmtNo(ctx.parsed.y, state.mode === "mcap" ? 2 : 1)}${ySuffix}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: "#9ca3af", maxTicksLimit: 6, font: { size: 10 } },
+          grid: { color: "rgba(255,255,255,0.04)" }
+        },
+        y: {
+          ticks: {
+            color: "#9ca3af",
+            font: { size: 10 },
+            callback: v => `${yPrefix}${fmtNo(v, state.mode === "mcap" ? 1 : 0)}${ySuffix}`
+          },
+          grid: { color: "rgba(255,255,255,0.06)" }
+        }
+      }
+    }
+  });
+
+  const mults = [5, 10, 15, 20, 25, 30];
+  const lastPrice = actualHistory[actualHistory.length - 1][1];
+  const baseVal = convertVal(lastPrice);
+  const colors = ["#fbbf24", "#a78bfa", "#38bdf8"];
+
+  if (multChart) multChart.destroy();
+  multChart = new Chart(document.getElementById("multChart"), {
+    type: "line",
+    data: {
+      labels: mults.map(m => m + "×"),
+      datasets: [
+        ...MODEL.map((row, idx) => ({
+          label: `${row.year} ($${row.ebitdaB}B EBITDA)`,
+          data: mults.map(m => Number(convertVal((row.ebitdaB * m) / SHARES_OUT_B).toFixed(2))),
+          borderColor: colors[idx],
+          borderWidth: 2.2,
+          pointRadius: 3,
+          tension: 0.1
+        })),
+        {
+          label: "Dagens nivå",
+          data: mults.map(() => Number(baseVal.toFixed(2))),
+          borderColor: "#9ca3af",
+          borderDash: [4, 4],
+          borderWidth: 1.5,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: "#d1d5db", boxWidth: 12, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${yPrefix}${fmtNo(ctx.parsed.y, state.mode === "mcap" ? 2 : 1)}${ySuffix}`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: "#9ca3af", font: { size: 11 } }, grid: { color: "rgba(255,255,255,0.04)" } },
+        y: {
+          ticks: {
+            color: "#9ca3af",
+            font: { size: 10 },
+            callback: v => `${yPrefix}${fmtNo(v, state.mode === "mcap" ? 1 : 0)}${ySuffix}`
+          },
+          grid: { color: "rgba(255,255,255,0.06)" }
+        }
+      }
+    }
+  });
+}
+
+function renderKPIsAndTables() {
+  const [lastDate, lastPrice] = actualHistory[actualHistory.length - 1];
+  const mcapT = (lastPrice * SHARES_OUT_B) / 1000;
+  document.getElementById("kpiPrice").textContent = "$" + fmtNo(lastPrice, 2);
+  document.getElementById("kpiDate").textContent = lastDate;
+  document.getElementById("kpiMcap").textContent = "$" + fmtNo(mcapT, 2) + "T";
+  document.getElementById("kpiMult").textContent = fmtNo((mcapT * 1000) / 200, 1) + "×";
+  document.getElementById("kpiMultSub").textContent =
+    `2027 · ${fmtNo((mcapT * 1000) / 548, 1)}× 28 · ${fmtNo((mcapT * 1000) / 750, 1)}× 29`;
+  document.getElementById("kpiFx").textContent = fmtNo(usdNok, 2);
+  document.getElementById("kpiFxSub").textContent = liveStatus === "live" ? "Live Yahoo" : "Sist kjente kurs";
+  document.getElementById("statusLine").innerHTML =
+    `<span class="dot ${liveStatus === "live" ? "" : "cached"}"></span>` +
+    (liveStatus === "live" ? `Live oppdatert (${lastDate})` : `Siste sluttkurs (${lastDate})`);
+
+  // Valuation table
+  const tbody = document.querySelector("#valTable tbody");
+  tbody.innerHTML = "";
+  [10, 15, 20, 25, 30].forEach(m => {
+    const tr = document.createElement("tr");
+    if (m === state.multiple) tr.className = "hl";
+    const cells = MODEL.map(row => {
+      const p = (row.ebitdaB * m) / SHARES_OUT_B;
+      if (state.mode === "mcap") return "$" + fmtNo((row.ebitdaB * m) / 1000, 1) + "T";
+      if (state.mode === "nok") {
+        const tot = (state.shares1 || 0) + (state.shares2 || 0);
+        return tot > 0 ? fmtNo((p * tot * usdNok) / 1e6, 1) + "M" : "–";
+      }
+      return "$" + fmtNo(p, 0);
+    });
+    tr.innerHTML = `<td>${m}×</td><td>${cells[0]}</td><td>${cells[1]}</td><td>${cells[2]}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Holdings card
+  const s1 = state.shares1 || 0;
+  const s2 = state.shares2 || 0;
+  const tot = s1 + s2;
+  const nowM = (tot * lastPrice * usdNok) / 1e6;
+  const estVals = MODEL.map(r => {
+    const p = (r.ebitdaB * state.multiple) / SHARES_OUT_B;
+    return { year: r.year, valM: (tot * p * usdNok) / 1e6, p };
+  });
+  const out = document.getElementById("holdingsOut");
+  if (tot <= 0) {
+    out.innerHTML = `<div class="hout" style="grid-column:1/-1"><div class="lbl">Tast inn antall aksjer over</div><div class="val" style="color:var(--muted)">0 kr</div><div class="sub">Verdien beregnes lokalt i NOK</div></div>`;
+  } else {
+    out.innerHTML = `
+      <div class="hout">
+        <div class="lbl">Verdi nå (${fmtNo(tot)} aksjer)</div>
+        <div class="val">${fmtNo(nowM, 1)} mill. kr</div>
+        <div class="sub">K1: ${fmtNo((s1*lastPrice*usdNok)/1e6,1)}M · K2: ${fmtNo((s2*lastPrice*usdNok)/1e6,1)}M</div>
+      </div>
+      ${estVals.map(e => `
+        <div class="hout">
+          <div class="lbl">${e.year} (${state.multiple}×)</div>
+          <div class="val">${fmtNo(e.valM, 1)} mill. kr</div>
+          <div class="sub">$${fmtNo(e.p, 0)}/aksje (${fmtNo(e.valM / nowM, 1)}×)</div>
+        </div>
+      `).join("")}
+    `;
+  }
+}
+
+function renderPremises() {
+  const box = document.getElementById("premisesList");
+  box.innerHTML = "";
+  const statusLabels = { ok: "På skjema", ahead: "Foran", behind: "Bak", wait: "Avventer" };
+  PREMISES.forEach(p => {
+    const savedAct = localStorage.getItem("spcx_p_act_" + p.id) ?? p.defActual;
+    const savedSt = localStorage.getItem("spcx_p_st_" + p.id) ?? p.defStatus;
+    const div = document.createElement("div");
+    div.className = "prem-card";
+    div.innerHTML = `
+      <div class="prem-top">
+        <div class="prem-title">${p.title}</div>
+        <span class="badge ${savedSt}" id="badge-${p.id}">${statusLabels[savedSt]}</span>
+      </div>
+      <div class="prem-est">${p.est}</div>
+      <div class="prem-inputs">
+        <input type="text" value="${savedAct.replace(/"/g, '&quot;')}" data-pid="${p.id}" placeholder="Skriv inn faktisk tall..." />
+        <select data-sid="${p.id}">
+          <option value="wait" ${savedSt==="wait"?"selected":""}>Avventer</option>
+          <option value="ok" ${savedSt==="ok"?"selected":""}>På skjema</option>
+          <option value="ahead" ${savedSt==="ahead"?"selected":""}>Foran</option>
+          <option value="behind" ${savedSt==="behind"?"selected":""}>Bak</option>
+        </select>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+  box.querySelectorAll("input[data-pid]").forEach(inp => {
+    inp.addEventListener("input", e => localStorage.setItem("spcx_p_act_" + e.target.dataset.pid, e.target.value));
+  });
+  box.querySelectorAll("select[data-sid]").forEach(sel => {
+    sel.addEventListener("change", e => {
+      const id = e.target.dataset.sid;
+      const v = e.target.value;
+      localStorage.setItem("spcx_p_st_" + id, v);
+      const b = document.getElementById("badge-" + id);
+      b.className = "badge " + v;
+      b.textContent = statusLabels[v];
+    });
+  });
+}
+
+async function tryFetchLive() {
+  try {
+    const url = "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://query1.finance.yahoo.com/v8/finance/chart/SPCX?range=1y&interval=1d");
+    const r = await fetch(url);
+    if (r.ok) {
+      const d = await r.json();
+      const res = d.chart.result[0];
+      const ts = res.timestamp || [];
+      const closes = (res.indicators.quote[0] || {}).close || [];
+      const pts = [];
+      for (let i = 0; i < ts.length; i++) {
+        if (closes[i] != null) {
+          const dt = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+          pts.push([dt, Number(closes[i].toFixed(2))]);
+        }
+      }
+      if (pts.length > 50) {
+        actualHistory = pts;
+        liveStatus = "live";
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const fxUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://query1.finance.yahoo.com/v8/finance/chart/NOK=X?range=5d&interval=1d");
+    const r2 = await fetch(fxUrl);
+    if (r2.ok) {
+      const d2 = await r2.json();
+      const closes = ((d2.chart.result[0].indicators.quote[0] || {}).close || []).filter(x => x != null);
+      if (closes.length) usdNok = Number(closes[closes.length - 1].toFixed(4));
+    }
+  } catch (_) {}
+
+  renderKPIsAndTables();
+  renderCharts();
+}
+
+// Bind controls
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-charts").classList.toggle("hidden", btn.dataset.tab !== "charts");
+    document.getElementById("tab-premises").classList.toggle("hidden", btn.dataset.tab !== "premises");
+  });
+});
+
+document.querySelectorAll("#modeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.mode = btn.dataset.mode;
+    renderKPIsAndTables();
+    renderCharts();
+  });
+});
+
+document.querySelectorAll("#rangeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#rangeSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.range = btn.dataset.range;
+    renderCharts();
+  });
+});
+
+function setMult(m) {
+  state.multiple = m;
+  document.getElementById("multSlider").value = m;
+  document.getElementById("multVal").textContent = m + "×";
+  document.querySelectorAll(".mult-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.m) === m));
+  renderKPIsAndTables();
+  renderCharts();
+}
+document.querySelectorAll(".mult-btn").forEach(btn => btn.addEventListener("click", () => setMult(Number(btn.dataset.m))));
+document.getElementById("multSlider").addEventListener("input", e => setMult(Number(e.target.value)));
+
+const s1El = document.getElementById("shares1");
+const s2El = document.getElementById("shares2");
+if (state.shares1) s1El.value = state.shares1;
+if (state.shares2) s2El.value = state.shares2;
+s1El.addEventListener("input", e => {
+  state.shares1 = Math.max(0, Number(e.target.value) || 0);
+  localStorage.setItem("spcx_s1", String(state.shares1));
+  renderKPIsAndTables();
+  if (state.mode === "nok") renderCharts();
+});
+s2El.addEventListener("input", e => {
+  state.shares2 = Math.max(0, Number(e.target.value) || 0);
+  localStorage.setItem("spcx_s2", String(state.shares2));
+  renderKPIsAndTables();
+  if (state.mode === "nok") renderCharts();
+});
+
+renderKPIsAndTables();
+renderCharts();
+renderPremises();
+tryFetchLive();
+</script>
+</body>
+</html>
