@@ -371,6 +371,21 @@
     .chg-pill.beholdning { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
     .chg-pill.modell { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
     .chg-src { font-size: 0.66rem; color: var(--muted); margin-left: 4px; }
+
+    .pens { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px 7px; margin-bottom: 10px; }
+    .pens-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .pens-title { font-size: 0.78rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+    .pens-title span { color: var(--muted); font-weight: 600; }
+    .pens-pct { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: #e2e8f0; }
+    .pens-pct.over { color: #22c55e; }
+    .pens-gauge { position: relative; height: 22px; margin-top: 5px; }
+    .pens-track { position: absolute; left: 0; right: 0; top: 4px; height: 3px; border-radius: 2px; background: #334155; }
+    .pens-fill { position: absolute; top: 4px; height: 3px; border-radius: 2px; width: 0; }
+    .pens-mid { position: absolute; left: 50%; top: 0; width: 1.5px; height: 11px; background: #f8fafc; transform: translateX(-50%); border-radius: 1px; }
+    .pens-ends { position: absolute; left: 0; right: 0; top: 11px; display: flex; justify-content: space-between; font-size: 0.56rem; color: #64748b; line-height: 1; }
+    .pens-mid-lbl { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); font-size: 0.58rem; color: #cbd5e1; font-weight: 700; line-height: 1; white-space: nowrap; }
+    .pens-now { font-size: 0.7rem; color: var(--muted); margin-top: 3px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pens-now strong { color: #cbd5e1; font-weight: 700; }
     .hidden { display: none; }
     footer { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 18px; }
   </style>
@@ -385,6 +400,21 @@
   <div class="upd-bar" id="updBar">
     <div class="upd-text" id="updText">Sist oppdatert: –</div>
     <button class="upd-btn" id="updToggle" type="button" aria-expanded="false" aria-controls="chgLog" aria-label="Vis endringslogg">+</button>
+  </div>
+
+  <div class="pens" id="pensBar" aria-label="Pensjonsplan 15×">
+    <div class="pens-head">
+      <div class="pens-title">Pensjonsplan <span>(15× · modell 2029)</span></div>
+      <div class="pens-pct" id="pensPct">100 %</div>
+    </div>
+    <div class="pens-gauge">
+      <div class="pens-track"></div>
+      <div class="pens-fill" id="pensFill"></div>
+      <div class="pens-mid"></div>
+      <div class="pens-ends"><span>0 %</span><span>200 %</span></div>
+      <div class="pens-mid-lbl">100 %</div>
+    </div>
+    <div class="pens-now" id="pensNow"></div>
   </div>
   <div class="chg-log hidden" id="chgLog">
     <h3>Endringslogg</h3>
@@ -1295,6 +1325,7 @@ async function tryFetchLive() {
 
   renderKPIsAndHoldings();
   renderPriceCharts();
+  renderPensjonBar();
 }
 
 // Navigation filter
@@ -1504,6 +1535,7 @@ function renderShaunQTable() {
       shaunQ[i][f] = nv;
       saveShaunQ();
       renderShaunEngineCharts();
+      renderPensjonBar();
       if (changed) logUser("Q-tall", shaunQ[i].q + " " + Q_FIELD_LABEL[f] + " → " + fmtQVal(f, nv));
     });
   });
@@ -1909,6 +1941,7 @@ function renderShaunTab() {
   renderRentLever();
   renderSensitivity();
   renderTrillionBar();
+  renderPensjonBar();
 
   const tbody = document.querySelector("#shaunValTable tbody");
   tbody.innerHTML = "";
@@ -2004,6 +2037,7 @@ document.getElementById("resetShaunQBtn").addEventListener("click", () => {
   shaunQ = SHAUN_DEFAULT_Q.map(r => ({ ...r }));
   renderShaunQTable();
   renderShaunEngineCharts();
+  renderPensjonBar();
 });
 
 ["shares1", "shares2", "shares1s", "shares2s"].forEach(id => {
@@ -2051,8 +2085,45 @@ document.querySelectorAll("#modelSwitch button").forEach(btn => {
 
 renderShaunTab();
 
+
+// --- Pensjonsplan (15×): Plaid-strek, 100 % i midten ---
+function renderPensjonBar() {
+  const pctEl = document.getElementById("pensPct");
+  if (!pctEl) return;
+  const planP = (750 * 15) / SHARES_OUT_B;
+  const modelP = (750 * rateFactor() * shaunState.multiple) / SHARES_OUT_B;
+  const pct = (modelP / planP) * 100;
+  pctEl.textContent = fmtNo(Math.round(pct), 0) + " %";
+  pctEl.classList.toggle("over", pct > 100.0001);
+  const fill = document.getElementById("pensFill");
+  if (pct < 99.9999) {
+    const span = Math.min(100, Math.max(0, 100 - pct)) / 100 * 50;
+    fill.style.left = (50 - span) + "%";
+    fill.style.width = span + "%";
+    fill.style.background = "#f59e0b";
+  } else if (pct > 100.0001) {
+    const span = Math.min(100, pct - 100) / 100 * 50;
+    fill.style.left = "50%";
+    fill.style.width = span + "%";
+    fill.style.background = "#22c55e";
+  } else {
+    fill.style.left = "50%";
+    fill.style.width = "0";
+  }
+  const lastPrice = actualHistory[actualHistory.length - 1][1];
+  const nowPct = (lastPrice / planP) * 100;
+  let tot = (state.shares1 || 0) + (state.shares2 || 0);
+  if (tot <= 0) tot = 19600;
+  const nowM = (tot * lastPrice * usdNok) / 1e6;
+  const planM = (tot * planP * usdNok) / 1e6;
+  document.getElementById("pensNow").innerHTML =
+    "Kurs nå: <strong>" + fmtNo(nowPct, 1) + " %</strong> av 2030-mål ($" + fmtNo(lastPrice, 0) +
+    " / $" + fmtNo(planP, 0) + " · " + fmtNo(nowM, 0) + "M / " + fmtNo(planM, 0) + "M kr)";
+}
+
 // --- Sist oppdatert + Endringslogg ---
 const MODEL_CHANGELOG = [
+  { t: "2026-12-26T16:55", cat: "Pensjon", text: "Pensjons-prosentbar øverst (15×-plan, viser >100 % over mål)" },
   { t: "2026-12-26T14:15", cat: "Endringslogg", text: "La inn «Sist oppdatert»-linje med + for full logg (sporer både modelloppdateringer og egne Q-tall/leiepris-endringer)." },
   { t: "2026-12-26T14:12", cat: "Leiepris", text: "Gjorde leiepris per GW ($25B–$45B, standard $40B) til interaktiv hovedspak med sensitivitetskort og «Veien til $1T»." },
   { t: "2026-12-26T12:29", cat: "Struktur", text: "Bygget om til pedagogisk styringsmodell (Shaun ~3→21 GW som standard, I rute/Avvik-scorecard, akkumulert SL Tbps, Direct to Cell, Grok-benchmark)." },
