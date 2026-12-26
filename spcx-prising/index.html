@@ -354,6 +354,23 @@
     .t1-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 0.7rem; color: var(--muted); }
     .t1-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
     .t1-sub { font-size: 0.68rem; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+
+    .upd-bar { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 7px 8px 7px 12px; margin-bottom: 10px; }
+    .upd-text { flex: 1; min-width: 0; font-size: 0.76rem; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+    .upd-text strong { color: var(--text); font-weight: 700; }
+    .upd-btn { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; border: 1px solid #334155; background: var(--bg); color: var(--accent); font-size: 1.15rem; font-weight: 700; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .upd-btn[aria-expanded="true"] { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .chg-log { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: -2px 0 10px; }
+    .chg-log h3 { font-size: 0.86rem; font-weight: 800; margin-bottom: 6px; }
+    .chg-row { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 0.76rem; }
+    .chg-time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .chg-body { min-width: 0; color: #cbd5e1; overflow-wrap: anywhere; }
+    .chg-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-right: 5px; background: #1e293b; color: var(--muted); vertical-align: 1px; }
+    .chg-pill.leiepris { background: rgba(251, 191, 36, 0.16); color: var(--gold); }
+    .chg-pill.qtall { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .chg-pill.beholdning { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
+    .chg-pill.modell { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .chg-src { font-size: 0.66rem; color: var(--muted); margin-left: 4px; }
     .hidden { display: none; }
     footer { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 18px; }
   </style>
@@ -364,6 +381,15 @@
     <h1>SpaceX (SPCX) – GW, EBITDA &amp; Prising</h1>
     <div class="status" id="statusLine"><span class="dot cached"></span>Laster kurs...</div>
   </header>
+
+  <div class="upd-bar" id="updBar">
+    <div class="upd-text" id="updText">Sist oppdatert: –</div>
+    <button class="upd-btn" id="updToggle" type="button" aria-expanded="false" aria-controls="chgLog" aria-label="Vis endringslogg">+</button>
+  </div>
+  <div class="chg-log hidden" id="chgLog">
+    <h3>Endringslogg</h3>
+    <div id="chgList"></div>
+  </div>
 
   <div class="model-switch" id="modelSwitch">
     <button data-model="mine">Min modell (3→33 GW)</button>
@@ -1036,8 +1062,11 @@ function renderQTable() {
       const idx = Number(e.target.dataset.idx);
       const f = e.target.dataset.field;
       const raw = e.target.value.trim();
-      periods[idx][f] = raw === "" ? null : Number(raw);
+      const nv = raw === "" ? null : Number(raw);
+      const changed = periods[idx][f] !== nv;
+      periods[idx][f] = nv;
       savePeriods();
+      if (changed) logUser("Q-tall", "Min modell " + periods[idx].key + " " + Q_FIELD_LABEL[f] + " → " + fmtQVal(f, nv));
       renderDriverCharts();
       renderQTable();
     });
@@ -1470,9 +1499,12 @@ function renderShaunQTable() {
       const i = Number(e.target.dataset.si);
       const f = e.target.dataset.sf;
       const v = e.target.value.trim().replace(",", ".");
-      shaunQ[i][f] = v === "" || isNaN(Number(v)) ? null : Number(v);
+      const nv = v === "" || isNaN(Number(v)) ? null : Number(v);
+      const changed = shaunQ[i][f] !== nv;
+      shaunQ[i][f] = nv;
       saveShaunQ();
       renderShaunEngineCharts();
+      if (changed) logUser("Q-tall", shaunQ[i].q + " " + Q_FIELD_LABEL[f] + " → " + fmtQVal(f, nv));
     });
   });
 }
@@ -1952,6 +1984,10 @@ function setRent(v) {
 }
 document.querySelectorAll(".rent-btn").forEach(btn => btn.addEventListener("click", () => setRent(btn.dataset.rent)));
 document.getElementById("rentSlider").addEventListener("input", e => setRent(e.target.value));
+// Log Leiepris only on commit (button click or slider release/change), not on every drag tick
+function logRent() { logUser("Leiepris", "Leiepris/GW satt til $" + shaunState.revPerGw + " mrd."); }
+document.querySelectorAll(".rent-btn").forEach(btn => btn.addEventListener("click", logRent));
+document.getElementById("rentSlider").addEventListener("change", logRent);
 
 function setShaunMult(m) {
   shaunState.multiple = m;
@@ -1963,10 +1999,17 @@ function setShaunMult(m) {
 document.querySelectorAll(".shaun-m").forEach(btn => btn.addEventListener("click", () => setShaunMult(Number(btn.dataset.sm))));
 document.getElementById("shaunMultSlider").addEventListener("input", e => setShaunMult(Number(e.target.value)));
 document.getElementById("resetShaunQBtn").addEventListener("click", () => {
+  logUser("Q-tall", "Nullstilte faktiske tall i Shaun-kvartalstabellen");
   localStorage.removeItem("spcx_shaun_q_v1");
   shaunQ = SHAUN_DEFAULT_Q.map(r => ({ ...r }));
   renderShaunQTable();
   renderShaunEngineCharts();
+});
+
+["shares1", "shares2", "shares1s", "shares2s"].forEach(id => {
+  document.getElementById(id).addEventListener("change", () => {
+    logUser("Beholdning", "Beholdning endret til " + fmtNo(state.shares1 || 0) + " Nordnet + " + fmtNo(state.shares2 || 0) + " AS = " + fmtNo((state.shares1 || 0) + (state.shares2 || 0)) + " SPCX");
+  });
 });
 
 ["shares1s", "shares2s"].forEach((id, k) => {
@@ -2007,6 +2050,71 @@ document.querySelectorAll("#modelSwitch button").forEach(btn => {
 });
 
 renderShaunTab();
+
+// --- Sist oppdatert + Endringslogg ---
+const MODEL_CHANGELOG = [
+  { t: "2026-12-26T14:15", cat: "Endringslogg", text: "La inn «Sist oppdatert»-linje med + for full logg (sporer både modelloppdateringer og egne Q-tall/leiepris-endringer)." },
+  { t: "2026-12-26T14:12", cat: "Leiepris", text: "Gjorde leiepris per GW ($25B–$45B, standard $40B) til interaktiv hovedspak med sensitivitetskort og «Veien til $1T»." },
+  { t: "2026-12-26T12:29", cat: "Struktur", text: "Bygget om til pedagogisk styringsmodell (Shaun ~3→21 GW som standard, I rute/Avvik-scorecard, akkumulert SL Tbps, Direct to Cell, Grok-benchmark)." },
+  { t: "2026-12-26T12:09", cat: "Grafer", text: "Samlet kurs ($), mcap ($T) og din verdi (mill. kr) i første graf, la til faktisk oms/EBITDA per Q og total Starship-graf." },
+  { t: "2026-12-26T11:46", cat: "Data", text: "Lagt inn Shaun kvartalsmodell Q4'26–Q4'28 (GW, SL, AI-satellitter) og oppdatert SPCX-sluttkurs $155,15 (24.12.2026)." }
+].map(e => ({ ...e, user: false }));
+const Q_FIELD_LABEL = { revAct: "Oms fakt", ebitdaAct: "EBITDA fakt", gwAct: "GW fakt", slAct: "SL fakt", slTbpsAct: "SL Tbps fakt", aiAct: "AI fakt", grokAct: "Grok fakt", sharesAct: "Aksjer" };
+function fmtQVal(f, v) {
+  if (v == null) return "tømt";
+  if (f === "revAct" || f === "ebitdaAct" || f === "grokAct") return "$" + fmtNo(v, v % 1 ? 2 : 0) + "B";
+  if (f === "gwAct") return fmtNo(v, 1) + " GW";
+  if (f === "slTbpsAct") return fmtNo(v, 0) + " Tbps";
+  if (f === "sharesAct") return fmtNo(v, 3) + " mrd.";
+  return fmtNo(v, 0);
+}
+function loadUserLog() {
+  try {
+    const a = JSON.parse(localStorage.getItem("spcx_user_log_v1") || "[]");
+    if (Array.isArray(a)) return a.filter(e => e && e.t && e.text).slice(0, 50);
+  } catch (_) {}
+  return [];
+}
+let userLog = loadUserLog();
+function fmtLogTime(iso) {
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function pillClass(cat) {
+  return { "Leiepris": "leiepris", "Q-tall": "qtall", "Beholdning": "beholdning", "Modell": "modell", "Data": "data" }[cat] || "";
+}
+function allLogEntries() {
+  return [...userLog.map(e => ({ ...e, user: true })), ...MODEL_CHANGELOG]
+    .sort((a, b) => new Date(b.t) - new Date(a.t));
+}
+function escHtml(x) { return String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function renderChangeLog() {
+  const all = allLogEntries();
+  const top = all[0];
+  document.getElementById("updText").innerHTML = top
+    ? "<strong>Sist oppdatert:</strong> " + fmtLogTime(top.t) + " — " + escHtml(top.cat) + ": " + escHtml(top.text)
+    : "Sist oppdatert: –";
+  document.getElementById("chgList").innerHTML = all.map(e => `<div class="chg-row">
+      <span class="chg-time">${fmtLogTime(e.t)}</span>
+      <span class="chg-body"><span class="chg-pill ${pillClass(e.cat)}">${escHtml(e.cat)}</span>${escHtml(e.text)}${e.user ? '<span class="chg-src">· egen</span>' : ""}</span>
+    </div>`).join("");
+}
+function logUser(cat, text) {
+  userLog.unshift({ t: new Date().toISOString(), cat, text });
+  userLog = userLog.slice(0, 50);
+  try { localStorage.setItem("spcx_user_log_v1", JSON.stringify(userLog)); } catch (_) {}
+  renderChangeLog();
+}
+document.getElementById("updToggle").addEventListener("click", () => {
+  const btn = document.getElementById("updToggle");
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "−" : "+";
+  btn.setAttribute("aria-label", open ? "Skjul endringslogg" : "Vis endringslogg");
+  document.getElementById("chgLog").classList.toggle("hidden", !open);
+});
+renderChangeLog();
 </script>
 </body>
 </html>
