@@ -324,6 +324,36 @@
     .gb-top strong { color: var(--muted); font-weight: 600; text-align: right; }
     .gb-track { height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
     .gb-fill { height: 100%; border-radius: 6px; }
+
+    .kpi.rent { border-color: rgba(251, 191, 36, 0.55); background: linear-gradient(160deg, rgba(251, 191, 36, 0.16), var(--card)); }
+    .kpi.rent .val { color: var(--gold); font-size: 1.3rem; }
+    .lever { border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.07); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .lever-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+    .lever-title { font-size: 0.86rem; font-weight: 800; color: var(--gold); }
+    .lever-badge { font-size: 1.05rem; font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .lever-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rent-btn { background: var(--bg); border: 1px solid #334155; color: var(--muted); padding: 6px 9px; border-radius: 8px; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+    .rent-btn.active { border-color: var(--gold); color: #05111e; background: var(--gold); }
+    .lever input[type="range"] { accent-color: var(--gold); }
+    .lever-sub { font-size: 0.7rem; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+    .mult-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+    .sens { margin-top: 10px; }
+    .sens h3 { font-size: 0.84rem; font-weight: 800; margin-bottom: 6px; }
+    .sens-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    .sens-col { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 6px 3px; text-align: center; min-width: 0; }
+    .sens-col.active { border-color: var(--gold); background: rgba(251, 191, 36, 0.13); }
+    .sens-rate { font-size: 0.74rem; font-weight: 800; color: var(--gold); }
+    .sens-k { font-size: 0.58rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.02em; }
+    .sens-v { font-size: 0.76rem; font-weight: 700; }
+    .sens-v.nok { color: var(--green); }
+    .t1 { margin-top: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+    .t1-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.82rem; font-weight: 800; margin-bottom: 7px; }
+    .t1-head span:last-child { color: var(--gold); }
+    .t1-bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #1e293b; border: 1px solid var(--border); }
+    .t1-bar div { height: 100%; }
+    .t1-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 0.7rem; color: var(--muted); }
+    .t1-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+    .t1-sub { font-size: 0.68rem; color: var(--muted); margin-top: 5px; line-height: 1.35; }
     .hidden { display: none; }
     footer { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 18px; }
   </style>
@@ -519,18 +549,18 @@
         </div>
         <div class="kpi">
           <div class="lbl">2027 Oms / EBITDA</div>
-          <div class="val">$288B / $200B</div>
+          <div class="val" id="shaunKpi27">$288B / $200B</div>
           <div class="sub">70 % margin · 0 utvanning</div>
         </div>
         <div class="kpi">
           <div class="lbl">2028 Oms / EBITDA</div>
-          <div class="val">$731B / $536B</div>
+          <div class="val" id="shaunKpi28">$731B / $536B</div>
           <div class="sub">73 % margin · FCF+ midt-28</div>
         </div>
-        <div class="kpi">
-          <div class="lbl">AI i bane (28 slutt)</div>
-          <div class="val">~280 / 2,8 GW</div>
-          <div class="sub">10 MW/launch · 4 ramper</div>
+        <div class="kpi rent">
+          <div class="lbl">Leiepris / GW</div>
+          <div class="val" id="rentKpiVal">$40 mrd./GW</div>
+          <div class="sub" id="rentKpiSub">Basis Shaun · faktisk: venter</div>
         </div>
       </div>
 
@@ -549,6 +579,22 @@
         <h2>Kurs, markedsverdi &amp; din verdi</h2>
       </div>
       <div class="desc">Gul stiplet linje: Shaun 12 mnd. forward EBITDA × multippel. Hvit linje med skygge: faktisk daglig SPCX-kurs. Venstre akse: aksjekurs ($). Høyre akse: min verdi (mill. kr). Trykk på et punkt for kurs, markedsverdi og min verdi.</div>
+      <div class="lever" id="rentLever">
+        <div class="lever-head">
+          <span class="lever-title">Leiepris per GW ($ mrd./GW/år)</span>
+          <span class="lever-badge" id="rentBadge">$40 mrd./GW</span>
+        </div>
+        <div class="lever-row">
+          <button class="rent-btn" data-rent="25">$25B</button>
+          <button class="rent-btn" data-rent="30">$30B</button>
+          <button class="rent-btn" data-rent="35">$35B</button>
+          <button class="rent-btn active" data-rent="40">$40B</button>
+          <button class="rent-btn" data-rent="45">$45B</button>
+          <input type="range" id="rentSlider" min="20" max="50" step="1" value="40" aria-label="Leiepris per GW" />
+        </div>
+        <div class="lever-sub">Skalerer omsetning og EBITDA direkte mot valgt leiepris/GW (basis: Shauns $40 mrd./GW).</div>
+      </div>
+      <div class="mult-label">EBITDA-multippel</div>
       <div class="mult-row">
         <button class="mult-btn shaun-m" data-sm="10">10×</button>
         <button class="mult-btn shaun-m active" data-sm="15">15×</button>
@@ -559,6 +605,10 @@
         <span class="mult-badge" id="shaunMultVal">15×</span>
       </div>
       <div class="chart-box tall"><canvas id="shaunPriceChart"></canvas></div>
+      <div class="sens">
+        <h3 id="sensTitle">Sensitivitet: Leiepris per GW → 2028-kurs &amp; din verdi</h3>
+        <div class="sens-grid" id="sensGrid"></div>
+      </div>
       <div class="note">Multippelen er resultatet av om pilarene under leverer.</div>
     </div>
 
@@ -601,6 +651,7 @@
       <h2>Omsetning, EBITDA &amp; margin per kvartal (Q4'26 → Q4'28)</h2>
       <div class="desc">Q4'26 $25B → 2027 ($38 / $55 / $85 / $110B = $288B, EBITDA $200B) → 2028 ($731B, EBITDA $536B). Estimat (lyse søyler) vs. faktisk (mørke søyler).</div>
       <div class="chart-box"><canvas id="shaunRevChart"></canvas></div>
+      <div class="t1" id="trillionBar"></div>
       <div class="guard" id="guardBar"></div>
     </div>
 
@@ -608,15 +659,15 @@
     <div class="sec-label">Seksjon 3 · Pilar 1A: Datasenter på jorda (nåverdi 2027–2028)</div>
     <div class="grid2">
       <div class="card">
+        <h2>Leiepris / omsetning per GW ($ mrd./GW/år)</h2>
+        <div class="desc" id="rentChartDesc">Valgt leiepris $40 mrd./GW/år (stiplet linje). Faktisk = omsetning faktisk × 4 / GW faktisk.</div>
+        <div class="chart-box"><canvas id="shaunRevPerGwChart"></canvas></div>
+        <div class="note">Følg kundebredde: én kunde sto for ~$5,0 av $7,6 mrd. i AI-segmentet i Q3'26.</div>
+      </div>
+      <div class="card">
         <h2>GW på jorda (Q4'26 → Q4'28)</h2>
         <div class="desc">Bakkedatasentre i drift: 2,5 GW (Q4'26) → 10,2 GW (Q4'27) → 21,0 GW (Q4'28). Estimat vs. faktisk.</div>
         <div class="chart-box"><canvas id="shaunGwChart"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Leiepris / omsetning per GW ($ mrd./GW/år)</h2>
-        <div class="desc">Mål ~$40 mrd./GW/år (stiplet linje). Faktisk = omsetning faktisk × 4 / GW faktisk.</div>
-        <div class="chart-box"><canvas id="shaunRevPerGwChart"></canvas></div>
-        <div class="note">Følg kundebredde: én kunde sto for ~$5,0 av $7,6 mrd. i AI-segmentet i Q3'26.</div>
       </div>
     </div>
 
@@ -1295,7 +1346,11 @@ tryFetchLive();
 
 
 // --- SHAUN MAGUIRE PARALLEL MODEL ---
-let shaunState = { multiple: 15 };
+let shaunState = { multiple: 15, revPerGw: 40 };
+const RENT_BASE = 40;
+function rateFactor() { return shaunState.revPerGw / RENT_BASE; }
+function scaledRev(r) { return r.revEst * rateFactor(); }
+function scaledEbitda(r) { return r.ebitdaEst * rateFactor(); }
 let shaunPriceChart, shaunRevChart, shaunGwChart, shaunRevPerGwChart, shaunSlChart, shaunAiChart, shaunTotalStarshipChart;
 
 const SHAUN_DEFAULT_Q = [
@@ -1394,9 +1449,9 @@ function renderShaunQTable() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${r.q}</td>
-      <td>${fmtNo(r.revEst, 1)}</td>
+      <td>${fmtNo(scaledRev(r), 1)}</td>
       ${inp(idx, "revAct", "0.1")}
-      <td>${fmtNo(r.ebitdaEst, 1)}</td>
+      <td>${fmtNo(scaledEbitda(r), 1)}</td>
       ${inp(idx, "ebitdaAct", "0.1")}
       <td>${fmtNo(r.gwEst, 1)}</td>
       ${inp(idx, "gwAct", "0.1")}
@@ -1457,9 +1512,9 @@ function renderShaunEngineCharts() {
     data: {
       labels,
       datasets: [
-        { label: "Omsetning est ($B)", data: shaunQ.map(r => r.revEst), backgroundColor: "rgba(56, 189, 248, 0.45)", borderRadius: 4 },
+        { label: "Omsetning est ($B)", data: shaunQ.map(r => Number(scaledRev(r).toFixed(1))), backgroundColor: "rgba(56, 189, 248, 0.45)", borderRadius: 4 },
         { label: "Omsetning faktisk ($B)", data: shaunQ.map(r => r.revAct ?? null), backgroundColor: "rgba(56, 189, 248, 1)", borderRadius: 4 },
-        { label: "EBITDA est ($B)", data: shaunQ.map(r => r.ebitdaEst), backgroundColor: "rgba(251, 191, 36, 0.45)", borderRadius: 4 },
+        { label: "EBITDA est ($B)", data: shaunQ.map(r => Number(scaledEbitda(r).toFixed(1))), backgroundColor: "rgba(251, 191, 36, 0.45)", borderRadius: 4 },
         { label: "EBITDA faktisk ($B)", data: shaunQ.map(r => r.ebitdaAct ?? null), backgroundColor: "rgba(52, 211, 153, 0.95)", borderRadius: 4 }
       ]
     },
@@ -1495,9 +1550,9 @@ function renderShaunEngineCharts() {
     data: {
       labels,
       datasets: [
-        { type: "bar", label: "Implisitt est ($B/GW/år)", data: shaunQ.map(r => r.gwEst > 0 ? Number(((r.revEst * 4) / r.gwEst).toFixed(1)) : null), backgroundColor: "rgba(56, 189, 248, 0.55)", borderRadius: 4 },
+        { type: "bar", label: "Implisitt est ($B/GW/år)", data: shaunQ.map(r => r.gwEst > 0 ? Number(((scaledRev(r) * 4) / r.gwEst).toFixed(1)) : null), backgroundColor: "rgba(56, 189, 248, 0.55)", borderRadius: 4 },
         { type: "bar", label: "Implisitt faktisk", data: shaunQ.map(revPerGwAct), backgroundColor: "rgba(52, 211, 153, 0.95)", borderRadius: 4 },
-        { type: "line", label: "Mål ~$40 mrd./GW/år", data: labels.map(() => RENT_TARGET), borderColor: "#fbbf24", borderDash: [6, 4], borderWidth: 2, pointRadius: 0 }
+        { type: "line", label: "Valgt leiepris $" + shaunState.revPerGw + " mrd./GW/år", data: labels.map(() => shaunState.revPerGw), borderColor: "#fbbf24", borderDash: [6, 4], borderWidth: 2.4, pointRadius: 0 }
       ]
     },
     options: {
@@ -1605,6 +1660,8 @@ function renderShaunEngineCharts() {
   renderGuardBar();
   renderGrokBars();
   renderScorecard();
+  renderRentLever();
+  renderTrillionBar();
 }
 
 function latestIdx(pred) {
@@ -1667,9 +1724,9 @@ function renderScorecard() {
       detail: (r) => fmtNo(r.gwAct, 1) + " vs " + fmtNo(r.gwEst, 1) + " GW"
     },
     {
-      name: "Leiepris / GW", target: "Mål ~$40 mrd./GW/år",
+      name: "Leiepris / GW", target: "Valgt $" + shaunState.revPerGw + " mrd./GW/år",
       idx: latestIdx(r => revPerGwAct(r) != null),
-      ratio: (r) => revPerGwAct(r) / RENT_TARGET,
+      ratio: (r) => revPerGwAct(r) / shaunState.revPerGw,
       detail: (r) => "$" + fmtNo(revPerGwAct(r), 1) + " mrd./GW/år"
     },
     {
@@ -1740,7 +1797,7 @@ function renderShaunHoldings() {
     <div class="hout"><div class="lbl">Verdi nå (${fmtNo(tot)} aksjer)</div><div class="val">${fmtNo(nowM, 1)} mill. kr</div>
       <div class="sub">Nordnet: ${fmtNo((s1 * lastPrice * usdNok) / 1e6, 1)}M · AS: ${fmtNo((s2 * lastPrice * usdNok) / 1e6, 1)}M</div></div>
     ${yrs.map(o => {
-      const p = (o.e * shaunState.multiple) / SHARES_OUT_B;
+      const p = (o.e * rateFactor() * shaunState.multiple) / SHARES_OUT_B;
       const v = (tot * p * usdNok) / 1e6;
       return `<div class="hout"><div class="lbl">${o.y} (${shaunState.multiple}×)${o.y === 2029 ? " fremskr." : ""}</div><div class="val">${fmtNo(v, 1)} mill. kr</div><div class="sub">$${fmtNo(p, 0)}/aksje (${fmtNo(v / nowM, 1)}×)</div></div>`;
     }).join("")}`;
@@ -1752,12 +1809,12 @@ function renderShaunTab() {
   const estPts = [];
   const cur = new Date(startMs);
   cur.setUTCDate(1);
-  estPts.push({ x: startMs, y: Number(((interpShaunFwd(actualHistory[0][0]) * shaunState.multiple) / SHARES_OUT_B).toFixed(2)) });
+  estPts.push({ x: startMs, y: Number(((interpShaunFwd(actualHistory[0][0]) * rateFactor() * shaunState.multiple) / SHARES_OUT_B).toFixed(2)) });
   while (cur.getTime() < endMs) {
     cur.setUTCMonth(cur.getUTCMonth() + 1);
     const t = Math.min(cur.getTime(), endMs);
     if (t > startMs) {
-      estPts.push({ x: t, y: Number(((interpShaunFwd(fmtDateFull(t)) * shaunState.multiple) / SHARES_OUT_B).toFixed(2)) });
+      estPts.push({ x: t, y: Number(((interpShaunFwd(fmtDateFull(t)) * rateFactor() * shaunState.multiple) / SHARES_OUT_B).toFixed(2)) });
     }
   }
   const actPts = actualHistory.map(([d, p]) => ({ x: Date.parse(d), y: Number(p.toFixed(2)) }));
@@ -1817,16 +1874,84 @@ function renderShaunTab() {
   renderShaunEngineCharts();
   renderShaunQTable();
   renderShaunHoldings();
+  renderRentLever();
+  renderSensitivity();
+  renderTrillionBar();
 
   const tbody = document.querySelector("#shaunValTable tbody");
   tbody.innerHTML = "";
   [10, 15, 20, 25, 30].forEach(m => {
     const tr = document.createElement("tr");
     if (m === shaunState.multiple) tr.className = "hl";
-    tr.innerHTML = `<td>${m}×</td><td>${valCell((200 * m) / SHARES_OUT_B)}</td><td>${valCell((536 * m) / SHARES_OUT_B)}</td><td>${valCell((750 * m) / SHARES_OUT_B)}</td>`;
+    const f = rateFactor();
+    tr.innerHTML = `<td>${m}×</td><td>${valCell((200 * f * m) / SHARES_OUT_B)}</td><td>${valCell((536 * f * m) / SHARES_OUT_B)}</td><td>${valCell((750 * f * m) / SHARES_OUT_B)}</td>`;
     tbody.appendChild(tr);
   });
 }
+
+function renderRentLever() {
+  const v = shaunState.revPerGw;
+  document.getElementById("rentBadge").textContent = "$" + v + " mrd./GW";
+  document.getElementById("rentSlider").value = v;
+  document.querySelectorAll(".rent-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.rent) === v));
+  const f = rateFactor();
+  document.getElementById("shaunKpi27").textContent = "$" + fmtNo(288 * f, 0) + "B / $" + fmtNo(200 * f, 0) + "B";
+  document.getElementById("shaunKpi28").textContent = "$" + fmtNo(731 * f, 0) + "B / $" + fmtNo(536 * f, 0) + "B";
+  document.getElementById("rentKpiVal").textContent = "$" + v + " mrd./GW";
+  const iA = latestIdx(r => revPerGwAct(r) != null);
+  document.getElementById("rentKpiSub").textContent = (v === RENT_BASE ? "Basis Shaun" : "Basis $40 · " + fmtNo(f * 100, 0) + " %") +
+    (iA >= 0 ? " · faktisk " + shaunQ[iA].q + ": $" + fmtNo(revPerGwAct(shaunQ[iA]), 1) : " · faktisk: venter");
+  const d = document.getElementById("rentChartDesc");
+  if (d) d.textContent = "Valgt leiepris $" + v + " mrd./GW/år (stiplet linje). Faktisk = omsetning faktisk × 4 / GW faktisk.";
+}
+
+function renderSensitivity() {
+  const m = shaunState.multiple;
+  const tot = (state.shares1 || 0) + (state.shares2 || 0);
+  document.getElementById("sensTitle").textContent = "Sensitivitet: Leiepris per GW → 2028-kurs & din verdi (" + m + "×)";
+  document.getElementById("sensGrid").innerHTML = [25, 30, 35, 40, 45].map(rate => {
+    const f = rate / RENT_BASE;
+    const p = (536 * f * m) / SHARES_OUT_B;
+    const nok = (p * tot * usdNok) / 1e6;
+    return `<div class="sens-col${rate === shaunState.revPerGw ? " active" : ""}">
+      <div class="sens-rate">$${rate}B</div>
+      <div class="sens-k">Oms 28</div><div class="sens-v">$${fmtNo(731 * f, 0)}B</div>
+      <div class="sens-k">Kurs 28</div><div class="sens-v">$${fmtNo(p, 0)}</div>
+      <div class="sens-k">Din verdi</div><div class="sens-v nok">${tot > 0 ? fmtNo(nok, 1) : "–"}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderTrillionBar() {
+  const compute = shaunState.revPerGw * 21;
+  const starlink = 5.25 * 4;
+  const iG = latestIdx(r => r.grokAct != null);
+  const grok = iG >= 0 ? shaunQ[iG].grokAct * 4 : 5.6;
+  const total = compute + starlink + grok;
+  const pct = (total / 1000) * 100;
+  const w = x => Math.min(100, (x / Math.max(1000, total)) * 100);
+  document.getElementById("trillionBar").innerHTML = `
+    <div class="t1-head"><span>Veien til $1T omsetning (annualisert)</span><span style="white-space:nowrap">$${fmtNo(total, 0)} mrd. · ${fmtNo(pct, 0)} %</span></div>
+    <div class="t1-bar">
+      <div style="width:${w(compute)}%;background:#fbbf24"></div>
+      <div style="width:${w(starlink)}%;background:#a78bfa"></div>
+      <div style="width:${w(grok)}%;background:#38bdf8"></div>
+    </div>
+    <div class="t1-legend">
+      <span><i style="background:#fbbf24"></i>$${shaunState.revPerGw} mrd./GW × 21 GW = $${fmtNo(compute, 0)} mrd.</span>
+      <span><i style="background:#a78bfa"></i>Starlink ~$${fmtNo(starlink, 0)} mrd.</span>
+      <span><i style="background:#38bdf8"></i>Grok ~$${fmtNo(grok, 1)} mrd.</span>
+    </div>
+    <div class="t1-sub">Leiepris × 21 GW (utgang 2028) + Starlink annualisert nå ($5,25 mrd./Q × 4) + Grok run-rate. Shauns 2028-omsetning ved $40: $731 mrd.</div>`;
+}
+
+function setRent(v) {
+  v = Math.max(20, Math.min(50, Math.round(Number(v) || RENT_BASE)));
+  shaunState.revPerGw = v;
+  renderShaunTab();
+}
+document.querySelectorAll(".rent-btn").forEach(btn => btn.addEventListener("click", () => setRent(btn.dataset.rent)));
+document.getElementById("rentSlider").addEventListener("input", e => setRent(e.target.value));
 
 function setShaunMult(m) {
   shaunState.multiple = m;
